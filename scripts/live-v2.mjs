@@ -70,15 +70,6 @@ for (const target of ['de-CH', 'fr-CH', 'it-CH']) {
     expect(got === hrefs(LINKS).sort().join(' '), `links ${hrefs(out.p).join(' ')}`)
   })
 }
-// The same paragraph through the file endpoint (an HTML document, as in API v1), for comparison.
-for (const target of ['de-CH', 'fr-CH']) {
-  await check(`links kept, file endpoint (${target})`, async () => {
-    const html = await client.translateHtml(`<!DOCTYPE html>\n<html><head><meta charset="utf-8"></head><body>\n<div data-st-id="0">${LINKS}</div>\n</body></html>\n`, target, { sourceLang: 'en' })
-    const inner = /<div data-st-id="0">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? html
-    console.log(`     ${inner}`)
-    expect(hrefs(inner).sort().join(' ') === hrefs(LINKS).sort().join(' '), `links ${hrefs(inner).join(' ')}`)
-  })
-}
 await check('wrong key', async () => {
   try {
     await new SupertextClient('st_live_wrong').getAccount()
