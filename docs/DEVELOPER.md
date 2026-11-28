@@ -45,6 +45,7 @@ Nothing in the SDK tests talks to the live API; only the language list check bel
 
 ## Code quality and security checks
 
+- **Scorecard** workflow (`.github/workflows/scorecard.yml`; weekly, on every push to `main` and when branch protection changes): [OpenSSF Scorecard](https://scorecard.dev) scores the repo's security practices (pinned actions, token permissions, branch protection, dependency updates, static analysis); findings appear under *Security → Code scanning*, results are published to the public Scorecard API.
 - *Checks* workflow (`checks.yml`): actionlint and zizmor lint the workflows on every push and PR; dependency review fails a PR that adds a package with a known vulnerability (moderate or worse).
 - *Links* workflow (`links.yml`): lychee checks all Markdown links weekly and when docs change; broken links open or update the issue "Broken links in the docs"; exclusions in `.lycheeignore`.
 - PHP: PHPStan level 8 on `sdk/php/src` in CI. Python: `mypy --strict` and ruff. .NET: warnings as errors with nullable reference types. Java: `-Xlint:all -Werror`. Kotlin: explicit API mode (strict) and warnings as errors, compiled for JVM 11 (`-Xjdk-release=11`). TypeScript: `strict` type check.
