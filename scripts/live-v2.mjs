@@ -57,6 +57,19 @@ await check('translateTexts', async () => {
   expect(/<b>[^<]+<\/b>/.test(out.body), `markup lost: ${out.body}`)
   return `${JSON.stringify(out.title)} / ${out.body}`
 })
+// A paragraph with three links, two of them in one sentence (the HubSpot plugin's sample article):
+// every link must come back once, with its own text.
+const LINKS =
+  '<p>Damaged on arrival? See <a href="/en/knowledge-base/damaged-chocolate#photos">damaged chocolate</a>, <a href="#before">the first step</a> or <a href="https://www.swiss-chocolate.example/contact">our shop</a>.</p>'
+const hrefs = (html) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1])
+for (const target of ['de-CH', 'fr-CH', 'it-CH']) {
+  await check(`links kept (${target})`, async () => {
+    const out = await client.translateTexts({ p: { text: LINKS, html: true } }, target, { sourceLang: 'en' })
+    console.log(`     ${out.p}`)
+    const got = hrefs(out.p).sort().join(' ')
+    expect(got === hrefs(LINKS).sort().join(' '), `links ${hrefs(out.p).join(' ')}`)
+  })
+}
 await check('wrong key', async () => {
   try {
     await new SupertextClient('st_live_wrong').getAccount()
