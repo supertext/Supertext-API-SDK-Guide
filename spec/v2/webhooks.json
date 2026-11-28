@@ -1,0 +1,258 @@
+{
+  "description": "Verifying a webhook request (Standard Webhooks). Input: the secret from the create response (`whsec_` + base64; the prefix is optional), the request headers (names in any case), the raw body as received (a string; sign over its UTF-8 bytes) and the current Unix time. The signed content is `{webhook-id}.{webhook-timestamp}.{body}`; the expected signature is the base64 HMAC-SHA256 of it, keyed with the base64-decoded secret. `webhook-signature` holds one or more space-separated `<version>,<signature>` entries: valid when a `v1` entry equals the expected signature (compare in constant time). The timestamp must be an integer within 300 seconds of now, either way. Then the body must be a JSON object with string `type` and `timestamp`; `data` is its `data` object (an empty object when absent or not an object). The result is the event: `id` (the webhook-id header, for de-duplication: delivery is at least once), `type`, `timestamp`, `data`. Any failure throws `invalid_webhook` (no detail that echoes the secret or the signature).",
+  "toleranceSeconds": 300,
+  "cases": [
+    {
+      "name": "valid",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656723,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "translation.ai_file.completed",
+        "timestamp": "2026-10-28T13:05:12Z",
+        "data": {
+          "file_id": "b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30"
+        }
+      }
+    },
+    {
+      "name": "secret without the whsec_ prefix",
+      "secret": "c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "translation.ai_file.completed",
+        "timestamp": "2026-10-28T13:05:12Z",
+        "data": {
+          "file_id": "b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30"
+        }
+      }
+    },
+    {
+      "name": "header names in any case",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "Webhook-Id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "WEBHOOK-TIMESTAMP": "1761656713",
+        "Webhook-Signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "translation.ai_file.completed",
+        "timestamp": "2026-10-28T13:05:12Z",
+        "data": {
+          "file_id": "b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30"
+        }
+      }
+    },
+    {
+      "name": "several signatures, one matches (key rotation)",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= v2,whatever v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "translation.ai_file.completed",
+        "timestamp": "2026-10-28T13:05:12Z",
+        "data": {
+          "file_id": "b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30"
+        }
+      }
+    },
+    {
+      "name": "UTF-8 body",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,6xs9z8ZYHckI2Q8QiB5pdIrsslskJgzKxy2uc/VZKzw="
+      },
+      "body": "{\"type\":\"wallet.low_balance\",\"timestamp\":\"2026-11-01T00:00:00Z\",\"data\":{\"currency\":\"CHF\",\"balance\":\"18.40\",\"note\":\"Zürich 😀\"}}",
+      "now": 1761656713,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "wallet.low_balance",
+        "timestamp": "2026-11-01T00:00:00Z",
+        "data": {
+          "currency": "CHF",
+          "balance": "18.40",
+          "note": "Zürich 😀"
+        }
+      }
+    },
+    {
+      "name": "five minutes old still passes",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761657013,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "translation.ai_file.completed",
+        "timestamp": "2026-10-28T13:05:12Z",
+        "data": {
+          "file_id": "b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30"
+        }
+      }
+    },
+    {
+      "name": "older than five minutes",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761657014,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "more than five minutes in the future",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656412,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "body changed",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f4a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "wrong secret",
+      "secret": "whsec_YW5vdGhlciBzZWNyZXQ=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "id changed",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "other-id",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "signature without v1, prefix",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "signature missing",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713"
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "timestamp not a number",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "soon",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "signed but not a JSON event",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,nFqw+UGSdmtvOTIIojl83Sd/q51F7KjixwXW4QGAdDQ="
+      },
+      "body": "[1,2]",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    },
+    {
+      "name": "signed event without data",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,FqtkIEKKW4qr9e2+16irmeel/RNR/7AlJGvafRLmqv4="
+      },
+      "body": "{\"type\":\"invoice.issued\",\"timestamp\":\"2026-11-01T00:00:00Z\"}",
+      "now": 1761656713,
+      "event": {
+        "id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "type": "invoice.issued",
+        "timestamp": "2026-11-01T00:00:00Z",
+        "data": {}
+      }
+    },
+    {
+      "name": "empty secret",
+      "secret": "whsec_",
+      "headers": {
+        "webhook-id": "2f6c1b0e-9d4a-4e37-8c15-7a3b9e2d4f60",
+        "webhook-timestamp": "1761656713",
+        "webhook-signature": "v1,oalv6LA58QefCRGbdECoqRFfxpXkVAaLH0hiqZi4gP4="
+      },
+      "body": "{\"type\":\"translation.ai_file.completed\",\"timestamp\":\"2026-10-28T13:05:12Z\",\"data\":{\"file_id\":\"b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30\"}}",
+      "now": 1761656713,
+      "error": "invalid_webhook"
+    }
+  ]
+}

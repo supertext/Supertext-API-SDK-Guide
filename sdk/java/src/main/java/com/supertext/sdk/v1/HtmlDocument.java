@@ -115,8 +115,8 @@ public final class HtmlDocument {
         return OUTER_WHITESPACE.matcher(inner).replaceAll("");
     }
 
-    /** What goes between {@code <div data-st-id>} and {@code </div>} for a segment. */
-    static String content(Segment segment) {
+    /** What goes between {@code <div data-st-id>} and {@code </div>} for a segment (escaped plain text, or the HTML as it is). */
+    public static String content(Segment segment) {
         if (segment.isHtml()) {
             return segment.getText();
         }

@@ -77,3 +77,27 @@ JSON body `{ "corrections": [{ "id", "version" }] }` (at most 1000): the plugin 
 ## Commando Center (version reports)
 
 Not part of the Supertext API and not part of the SDKs: plugins report their versions with Supertext Plugin Health. The protocol (report schema, the plugin's ping endpoint) and Plugin Health are in [Commando-Center-Supertext-Translation](https://github.com/Supertext/Commando-Center-Supertext-Translation) (`docs/DEVELOPER.md` → *Report protocol*, `plugin-health/`).
+
+## API v2 (Supertext platform API)
+
+The newer API, in the SDKs' `v2` namespace (integration guide → *API v2*). Full description: [`spec/v2/openapi.json`](../spec/v2/openapi.json) (copy of `https://api-platform.supertext.com/v1/openapi.json`, November 2026) and Supertext's [documentation](https://www.supertext.com/en/neo/documentation/api).
+
+Base URL: `https://api-platform.supertext.com/v1/`. Headers: `Authorization: Bearer <st_live_… key>` on every request, `Accept: application/json, application/problem+json`, `User-Agent` as in v1. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role).
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET account` | Cost-free: `workspace_id`, `workspace_name`, `api_key_name`, `api_key_prefix`, `api_key_expires_at`. The SDKs' key check uses it |
+| `GET features` | Language pairs and features (`source_lang`, `target_lang` query filters), as in v1 |
+| `POST translate/ai/text` (`/quote`) | JSON `{text: [...], target_lang, source_lang?, politeness? (more/less), glossary? {term: translation} (≤ 100), tag_handling? (none/xml/html)}`, ≤ 10,000 characters → `{translated_text: [...], detected_source_lang, enforced_terms, request_id}`; the quote answers `{character_count, prices}` |
+| `POST translate/ai/file` (`/quote`) | Multipart: `file`, `target_lang`, `source_lang`, `politeness`, `glossary` (a JSON string), `use_ocr` → `202 {file_id}` |
+| `GET translate/ai/file/{id}/status` | `{status: translating/done/error/deleted, error, estimated_duration_left_in_seconds, detected_source_lang}` |
+| `GET translate/ai/file/{id}/translation` | The document (`Content-Disposition` names it); `202` while it isn't ready; 24 hours |
+| `DELETE translate/ai/file/{id}` | Deletes the document and its translation |
+| `POST detect-languages/text` / `file` (`/quote`) | `{detected_languages: [{lang_code, confidence, supports_translation}]}` |
+| `POST translate/fused/text` / `file` (`/quote`) | Human review; `source_lang` required, `briefing`, `Idempotency-Key` header (text) → `202 {translation_id, briefing_applied, service_label}`; quote: `prices`, `estimated_duration_in_seconds`, `word_count` |
+| `GET translate/fused/{text,file}/{id}/status`, `/translation` | `in_progress`/`completed`/`failed`; the translation `202` until delivered |
+| `GET/POST webhooks`, `GET/PATCH/DELETE webhooks/{id}`, `POST webhooks/{id}/test` | Webhooks; the `secret` (`whsec_…`) only in the create answer; test at most every 5 s |
+
+**Errors** are `application/problem+json`: `{type, title, status, detail, code, error_id}` (402 adds `reason`), e.g. `401 {"code": "api_key_invalid", …}` (live API, November 2026). 401/403 key, 402 no credit, 404, 409, 413, 422 validation (language pairs, options), 429 rate limit (retried like v1), 5xx. SDK mapping: [`spec/v2/errors.json`](../spec/v2/errors.json).
+
+**Webhook deliveries** carry `webhook-id`, `webhook-timestamp` and `webhook-signature` (`v1,<base64 HMAC-SHA256>`, several separated by spaces) over `{id}.{timestamp}.{raw body}`, keyed with the base64-decoded part of the secret after `whsec_` ([Standard Webhooks](https://www.standardwebhooks.com/)); tolerance 300 s. SDK behaviour: [`spec/v2/webhooks.json`](../spec/v2/webhooks.json).

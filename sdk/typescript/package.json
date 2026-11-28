@@ -30,6 +30,10 @@
     "./v1": {
       "types": "./dist/v1/index.d.ts",
       "import": "./dist/v1/index.js"
+    },
+    "./v2": {
+      "types": "./dist/v2/index.d.ts",
+      "import": "./dist/v2/index.js"
     }
   },
   "files": [
@@ -44,7 +48,7 @@
     "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "conformance": "npm run build && cd ../.. && node stand-in/conformance.mjs -- node sdk/typescript/examples/conformance.mjs",
+    "conformance": "npm run build && cd ../.. && node stand-in/conformance.mjs -- node sdk/typescript/examples/conformance.mjs && node stand-in/conformance.mjs --v2 -- node sdk/typescript/examples/conformance-v2.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": {

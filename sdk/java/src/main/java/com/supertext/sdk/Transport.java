@@ -64,20 +64,31 @@ public interface Transport {
     final class Response {
         private final int status;
         private final Map<String, String> headers;
-        private final String body;
+        private final byte[] body;
 
         /**
          * @param headers first value per header name (looked up case-insensitively)
          * @param body    the body decoded as UTF-8 ({@code ""} for none)
          */
         public Response(int status, Map<String, String> headers, String body) {
+            this(status, headers, body == null ? new byte[0] : body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        /**
+         * An answer with the body as bytes (downloads of binary documents).
+         *
+         * @param status  HTTP status
+         * @param headers response headers (names are matched case-insensitively)
+         * @param body    the body; {@code null} for none
+         */
+        public Response(int status, Map<String, String> headers, byte[] body) {
             this.status = status;
             TreeMap<String, String> map = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             if (headers != null) {
                 map.putAll(headers);
             }
             this.headers = Collections.unmodifiableMap(map);
-            this.body = body == null ? "" : body;
+            this.body = body == null ? new byte[0] : body.clone();
         }
 
         public int getStatus() {
@@ -89,8 +100,14 @@ public interface Transport {
             return headers.get(name);
         }
 
+        /** The body decoded as UTF-8 (the API answers in UTF-8). */
         public String getBody() {
-            return body;
+            return new String(body, java.nio.charset.StandardCharsets.UTF_8);
+        }
+
+        /** The body as bytes. */
+        public byte[] getBodyBytes() {
+            return body.clone();
         }
     }
 }

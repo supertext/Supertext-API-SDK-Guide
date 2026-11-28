@@ -40,6 +40,9 @@ jobs:
       - name: Conformance
         working-directory: .
         run: node stand-in/conformance.mjs -- node sdk/typescript/examples/conformance.mjs
+      - name: Conformance (API v2)
+        working-directory: .
+        run: node stand-in/conformance.mjs --v2 -- node sdk/typescript/examples/conformance-v2.mjs
       - run: npm pack --dry-run
 
   php:
@@ -72,6 +75,8 @@ jobs:
           node-version: "26"
       - name: Conformance
         run: node stand-in/conformance.mjs -- php sdk/php/examples/conformance.php
+      - name: Conformance (API v2)
+        run: node stand-in/conformance.mjs --v2 -- php sdk/php/examples/conformance-v2.php
 
   php-without-curl:
     # ext-curl is optional (only the built-in CurlTransport needs it): the SDK must
@@ -124,6 +129,9 @@ jobs:
       - name: Conformance
         working-directory: .
         run: node stand-in/conformance.mjs -- python sdk/python/examples/conformance.py
+      - name: Conformance (API v2)
+        working-directory: .
+        run: node stand-in/conformance.mjs --v2 -- python sdk/python/examples/conformance_v2.py
 
   dotnet:
     name: .NET 10 and 11
@@ -140,11 +148,14 @@ jobs:
       - run: dotnet build sdk/dotnet -warnaserror
       - run: dotnet test sdk/dotnet --no-build
       - run: dotnet build sdk/dotnet/examples/Conformance -c Release -warnaserror
+      - run: dotnet build sdk/dotnet/examples/ConformanceV2 -c Release -warnaserror
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
       - name: Conformance
         run: node stand-in/conformance.mjs -- dotnet sdk/dotnet/examples/Conformance/bin/Release/net10.0/Conformance.dll
+      - name: Conformance (API v2)
+        run: node stand-in/conformance.mjs --v2 -- dotnet sdk/dotnet/examples/ConformanceV2/bin/Release/net10.0/ConformanceV2.dll
       - run: dotnet pack sdk/dotnet/src/Supertext.Sdk -c Release -o sdk/dotnet/artifacts -warnaserror
 
   java:
@@ -172,6 +183,8 @@ jobs:
           node-version: "26"
       - name: Conformance
         run: node ../../stand-in/conformance.mjs -- java -cp target/classes examples/Conformance.java
+      - name: Conformance (API v2)
+        run: node ../../stand-in/conformance.mjs --v2 -- java -cp target/classes examples/ConformanceV2.java
 
   kotlin:
     name: Kotlin (Java ${{ matrix.java }})
@@ -198,3 +211,5 @@ jobs:
           node-version: "26"
       - name: Conformance
         run: node ../../stand-in/conformance.mjs -- java -cp 'target/classes:target/test-classes:target/lib/*' ConformanceKt
+      - name: Conformance (API v2)
+        run: node ../../stand-in/conformance.mjs --v2 -- java -cp 'target/classes:target/test-classes:target/lib/*' ConformanceV2Kt

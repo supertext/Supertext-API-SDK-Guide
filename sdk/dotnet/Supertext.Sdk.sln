@@ -15,6 +15,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "examples", "examples", "{FA
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Conformance", "examples\Conformance\Conformance.csproj", "{7A121F38-6688-4F5D-947D-92C24E1175A1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConformanceV2", "examples\ConformanceV2\ConformanceV2.csproj", "{3B8E2C51-9D4F-4A6E-8C17-5F2A9D0B6E43}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,10 +38,15 @@ Global
 		{7A121F38-6688-4F5D-947D-92C24E1175A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7A121F38-6688-4F5D-947D-92C24E1175A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7A121F38-6688-4F5D-947D-92C24E1175A1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3B8E2C51-9D4F-4A6E-8C17-5F2A9D0B6E43}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B8E2C51-9D4F-4A6E-8C17-5F2A9D0B6E43}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B8E2C51-9D4F-4A6E-8C17-5F2A9D0B6E43}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B8E2C51-9D4F-4A6E-8C17-5F2A9D0B6E43}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{F4E543FD-6DA1-427C-BF54-3E91FEC33F74} = {FD50D7C1-C11D-4EBD-AE7D-39BD0C80E373}
 		{FEAFA139-A4F6-469D-A16D-39E2539F91DF} = {C1E7FAFD-E60E-4D27-BC5F-77599EB3407E}
 		{7A121F38-6688-4F5D-947D-92C24E1175A1} = {FAE6ED0E-7676-41E7-82C6-87939E540C46}
+		{3B8E2C51-9D4F-4A6E-8C17-5F2A9D0B6E43} = {FAE6ED0E-7676-41E7-82C6-87939E540C46}
 	EndGlobalSection
 EndGlobal

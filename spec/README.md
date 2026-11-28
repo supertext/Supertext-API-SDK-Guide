@@ -15,4 +15,6 @@ Every SDK in this repository loads these files in its tests and must pass every 
 | [`corrections.json`](corrections.json) | Corrections from reviewers (Supertext Localization Review's review service): the requests, paging, which items count, the acknowledge body and batches |
 | [`conformance.json`](conformance.json) | End-to-end scenarios against the [stand-in](../stand-in/stand-in.mjs) (`node stand-in/conformance.mjs -- <program>`) |
 
+**API v2** has its own folder, [`v2/`](v2/): `openapi.json` (Supertext's description of the API), `auth-header.json` (`Bearer` keys), `errors.json` (problem answers and file/review statuses → error codes), `batching.json` (segments → text, HTML and file requests), `webhooks.json` (signature checks), `api-key-check.json` (the key check on `GET account`) and `conformance.json` (scenarios against [`stand-in-v2.mjs`](../stand-in/stand-in-v2.mjs), `node stand-in/conformance.mjs --v2 -- <program>`).
+
 Changing a vector changes all six SDKs: update the SDKs and their tests in the same commit, and note the behaviour change in `CHANGELOG.md`.

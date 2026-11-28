@@ -1,0 +1,49 @@
+{
+  "description": "The Authorization header the v2 client sends for an API key as an administrator pasted it. The key is trimmed (ASCII whitespace); a leading `Bearer` (any case) followed by whitespace is stripped, then the rest is trimmed again; exactly one `Bearer ` is sent. An empty result is `missing_api_key`, thrown before anything is sent. Nothing else is changed: a v1 key (`Supertext-Auth-Key …`) is sent as it is and the API answers 401.",
+  "cases": [
+    {
+      "apiKey": "st_live_abc123",
+      "header": "Bearer st_live_abc123"
+    },
+    {
+      "apiKey": "  st_live_abc123\n",
+      "header": "Bearer st_live_abc123"
+    },
+    {
+      "apiKey": "Bearer st_live_abc123",
+      "header": "Bearer st_live_abc123"
+    },
+    {
+      "apiKey": "bearer   st_live_abc123",
+      "header": "Bearer st_live_abc123"
+    },
+    {
+      "apiKey": "BEARER\tst_live_abc123 ",
+      "header": "Bearer st_live_abc123"
+    },
+    {
+      "apiKey": "Bearerst_live_abc123",
+      "header": "Bearer Bearerst_live_abc123"
+    },
+    {
+      "apiKey": "Supertext-Auth-Key abc",
+      "header": "Bearer Supertext-Auth-Key abc"
+    },
+    {
+      "apiKey": "",
+      "error": "missing_api_key"
+    },
+    {
+      "apiKey": "   ",
+      "error": "missing_api_key"
+    },
+    {
+      "apiKey": "Bearer",
+      "error": "missing_api_key"
+    },
+    {
+      "apiKey": "Bearer   ",
+      "error": "missing_api_key"
+    }
+  ]
+}

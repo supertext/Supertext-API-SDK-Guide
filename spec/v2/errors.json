@@ -1,0 +1,198 @@
+{
+  "description": "How v2 API answers map to SupertextError codes. Every v2 error is RFC 9457 problem+json: `apiErrorCode` is the body's `code`, `errorId` its `error_id`, `reason` its `reason` (402), each only when it is a non-empty string (else null). `detail` is the body's `detail` when that is a non-empty string; otherwise the whole body with tags (`<…>`) removed. Either way trimmed (ASCII whitespace) and cut to 200 characters; null when nothing is left. Status mapping: 401 and 403 authentication_failure, 402 insufficient_credit, 404 not_found, 409 conflict, 413 payload_too_large, 422 invalid_request, 429 too_many_requests (after the retries, see ../retry-delay.json, which v2 uses unchanged), every 5xx service_unavailable, anything else unexpected_status. `fileStatus` maps a status a poll returns: AI file `error` is translation_error (detail = the status body's `error`), `deleted` is file_deleted; human review (`fused`) `failed` is translation_error (detail = `error`). Other statuses are not errors (null).",
+  "http": [
+    {
+      "status": 401,
+      "body": "{\"type\": \"urn:supertext:error:unauthorized\", \"title\": \"x\", \"status\": 401, \"detail\": \"Missing or invalid API key.\", \"code\": \"unauthorized\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "authentication_failure",
+      "apiErrorCode": "unauthorized",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "Missing or invalid API key."
+    },
+    {
+      "status": 403,
+      "body": "{\"type\": \"urn:supertext:error:forbidden\", \"title\": \"x\", \"status\": 403, \"detail\": \"This API key may not use human review.\", \"code\": \"forbidden\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "authentication_failure",
+      "apiErrorCode": "forbidden",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "This API key may not use human review."
+    },
+    {
+      "status": 402,
+      "body": "{\"type\": \"urn:supertext:error:payment_required\", \"title\": \"x\", \"status\": 402, \"detail\": \"The credit balance does not cover this request.\", \"code\": \"payment_required\", \"error_id\": \"9f1c7a2e\", \"reason\": \"insufficient_credit\"}",
+      "code": "insufficient_credit",
+      "apiErrorCode": "payment_required",
+      "errorId": "9f1c7a2e",
+      "reason": "insufficient_credit",
+      "detail": "The credit balance does not cover this request."
+    },
+    {
+      "status": 404,
+      "body": "{\"type\": \"urn:supertext:error:not_found\", \"title\": \"x\", \"status\": 404, \"detail\": \"No such file.\", \"code\": \"not_found\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "not_found",
+      "apiErrorCode": "not_found",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "No such file."
+    },
+    {
+      "status": 409,
+      "body": "{\"type\": \"urn:supertext:error:webhook_limit_reached\", \"title\": \"x\", \"status\": 409, \"detail\": \"A workspace can have up to 10 webhooks.\", \"code\": \"webhook_limit_reached\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "conflict",
+      "apiErrorCode": "webhook_limit_reached",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "A workspace can have up to 10 webhooks."
+    },
+    {
+      "status": 413,
+      "body": "{\"type\": \"urn:supertext:error:payload_too_large\", \"title\": \"x\", \"status\": 413, \"detail\": \"The file is larger than 30 MiB.\", \"code\": \"payload_too_large\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "payload_too_large",
+      "apiErrorCode": "payload_too_large",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "The file is larger than 30 MiB."
+    },
+    {
+      "status": 422,
+      "body": "{\"type\": \"urn:supertext:error:validation_error\", \"title\": \"x\", \"status\": 422, \"detail\": \"body.target_lang: unsupported target language\", \"code\": \"validation_error\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "invalid_request",
+      "apiErrorCode": "validation_error",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "body.target_lang: unsupported target language"
+    },
+    {
+      "status": 422,
+      "body": "{\"detail\":[{\"loc\":[\"path\",\"file_id\"],\"msg\":\"bad\",\"type\":\"value_error\"}]}",
+      "code": "invalid_request",
+      "apiErrorCode": null,
+      "errorId": null,
+      "reason": null,
+      "detail": "{\"detail\":[{\"loc\":[\"path\",\"file_id\"],\"msg\":\"bad\",\"type\":\"value_error\"}]}"
+    },
+    {
+      "status": 429,
+      "body": "{\"type\": \"urn:supertext:error:rate_limited\", \"title\": \"x\", \"status\": 429, \"detail\": \"Too many requests.\", \"code\": \"rate_limited\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "too_many_requests",
+      "apiErrorCode": "rate_limited",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "Too many requests."
+    },
+    {
+      "status": 500,
+      "body": "<html><body><h1>Internal Server Error</h1></body></html>",
+      "code": "service_unavailable",
+      "apiErrorCode": null,
+      "errorId": null,
+      "reason": null,
+      "detail": "Internal Server Error"
+    },
+    {
+      "status": 502,
+      "body": "{\"type\": \"urn:supertext:error:upstream_error\", \"title\": \"x\", \"status\": 502, \"detail\": \"  The translation engine did not answer.  \", \"code\": \"upstream_error\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "service_unavailable",
+      "apiErrorCode": "upstream_error",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "The translation engine did not answer."
+    },
+    {
+      "status": 503,
+      "body": "",
+      "code": "service_unavailable",
+      "apiErrorCode": null,
+      "errorId": null,
+      "reason": null,
+      "detail": null
+    },
+    {
+      "status": 400,
+      "body": "{\"type\": \"urn:supertext:error:bad_request\", \"title\": \"x\", \"status\": 400, \"detail\": \"\", \"code\": \"bad_request\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "unexpected_status",
+      "apiErrorCode": "bad_request",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "{\"type\": \"urn:supertext:error:bad_request\", \"title\": \"x\", \"status\": 400, \"detail\": \"\", \"code\": \"bad_request\", \"error_id\": \"9f1c7a2e\"}"
+    },
+    {
+      "status": 418,
+      "body": "{\"code\": 5, \"detail\": 7, \"error_id\": \"\"}",
+      "code": "unexpected_status",
+      "apiErrorCode": null,
+      "errorId": null,
+      "reason": null,
+      "detail": "{\"code\": 5, \"detail\": 7, \"error_id\": \"\"}"
+    },
+    {
+      "status": 422,
+      "body": "{\"type\": \"urn:supertext:error:validation_error\", \"title\": \"x\", \"status\": 422, \"detail\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"code\": \"validation_error\", \"error_id\": \"9f1c7a2e\"}",
+      "code": "invalid_request",
+      "apiErrorCode": "validation_error",
+      "errorId": "9f1c7a2e",
+      "reason": null,
+      "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "fileStatus": [
+    {
+      "kind": "file",
+      "status": "translating",
+      "error": null,
+      "code": null,
+      "detail": null
+    },
+    {
+      "kind": "file",
+      "status": "done",
+      "error": null,
+      "code": null,
+      "detail": null
+    },
+    {
+      "kind": "file",
+      "status": "error",
+      "error": "The document could not be read.",
+      "code": "translation_error",
+      "detail": "The document could not be read."
+    },
+    {
+      "kind": "file",
+      "status": "error",
+      "error": null,
+      "code": "translation_error",
+      "detail": null
+    },
+    {
+      "kind": "file",
+      "status": "deleted",
+      "error": null,
+      "code": "file_deleted",
+      "detail": null
+    },
+    {
+      "kind": "fused",
+      "status": "in_progress",
+      "error": null,
+      "code": null,
+      "detail": null
+    },
+    {
+      "kind": "fused",
+      "status": "completed",
+      "error": null,
+      "code": null,
+      "detail": null
+    },
+    {
+      "kind": "fused",
+      "status": "failed",
+      "error": "The order was cancelled.",
+      "code": "translation_error",
+      "detail": "The order was cancelled."
+    }
+  ]
+}

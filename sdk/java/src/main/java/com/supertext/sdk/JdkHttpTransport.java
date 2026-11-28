@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,8 +40,8 @@ public final class JdkHttpTransport implements Transport {
         builder.method(request.getMethod(),
                 body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body));
 
-        // The API answers in UTF-8; decode as such whatever the Content-Type says.
-        HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        // Bytes: downloads can be binary documents. Response#getBody() decodes UTF-8, whatever the Content-Type says.
+        HttpResponse<byte[]> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
         Map<String, String> headers = new LinkedHashMap<>();
         for (Map.Entry<String, List<String>> header : response.headers().map().entrySet()) {
             if (!header.getValue().isEmpty()) {
