@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import re
 import time
@@ -16,6 +15,7 @@ from urllib.parse import quote, unquote, urlencode
 from ..transport import HttpRequest, HttpResponse, Transport, UrllibTransport
 from ..v1 import html_document
 from ..v1.api_key_check import KEY_CHECK_TIMEOUT, ApiKeyCheck, ApiKeyCheckStatus, iso_seconds
+from ..v1.api_key_check import api_key_fingerprint as v1_api_key_fingerprint
 from ..v1.client import plan_batches, retry_delay_ms
 from ..v1.html_document import Segment
 from .errors import ErrorCode, SupertextError, error_for_response, error_for_status_value
@@ -48,7 +48,8 @@ def api_key_fingerprint(api_key: str | None) -> str:
         key = auth_header(api_key)[len("Bearer ") :]
     except SupertextError:
         return ""
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+    # The same SHA-256 as v1's fingerprint: v1 strips exactly the prefix added here and hashes the key.
+    return v1_api_key_fingerprint("Supertext-Auth-Key " + key)
 
 
 def key_check_from_error(error: BaseException, checked_at: str, fingerprint: str) -> ApiKeyCheck:

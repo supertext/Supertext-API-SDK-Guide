@@ -1,4 +1,7 @@
 import { SupertextError } from './errors.js'
+import { isAsciiSpace, trimAscii } from './text.js'
+
+export { isAsciiSpace, trimAscii } from './text.js'
 
 export { retryDelayMs } from '../v1/auth.js'
 
@@ -7,9 +10,8 @@ export { retryDelayMs } from '../v1/auth.js'
  * (spec/v2/auth-header.json): trimmed, a pasted `Bearer ` stripped, exactly one sent.
  */
 export function authHeader(apiKey: string): string {
-  const key = trimAscii(trimAscii(apiKey ?? '').replace(/^Bearer(?:[ \t\n\r\f]+|$)/i, ''))
+  let key = trimAscii(apiKey ?? '')
+  if (key.slice(0, 6).toLowerCase() === 'bearer' && (key.length === 6 || isAsciiSpace(key.charCodeAt(6)))) key = trimAscii(key.slice(6))
   if (key === '') throw new SupertextError('missing_api_key')
   return `Bearer ${key}`
 }
-
-export const trimAscii = (text: string): string => text.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, '')
