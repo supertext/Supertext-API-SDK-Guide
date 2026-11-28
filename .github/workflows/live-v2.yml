@@ -2,14 +2,15 @@ name: Live API v2
 
 # Runs scripts/live-v2.mjs against Supertext's platform API with the TypeScript v2 client: key check,
 # account, features, a quote and one small translation (a few characters of credit). Weekly, by hand,
-# and on changes to the v2 client or the check. Needs the secret SUPERTEXT_API_KEY_V2.
+# and on changes to the v2 client or the check. Needs the secret SUPERTEXT_API_KEY_V2. Then
+# scripts/compare-links.mjs prints how API v1 and v2 keep links in sample sentences (diagnostic).
 # See docs/DEVELOPER.md → Tests and CI.
 on:
   pull_request:
-    paths: ["sdk/typescript/src/v2/**", "scripts/live-v2.mjs", ".github/workflows/live-v2.yml"]
+    paths: ["sdk/typescript/src/v2/**", "scripts/live-v2.mjs", "scripts/compare-links.mjs", ".github/workflows/live-v2.yml"]
   push:
     branches: [main]
-    paths: ["sdk/typescript/src/v2/**", "scripts/live-v2.mjs", ".github/workflows/live-v2.yml"]
+    paths: ["sdk/typescript/src/v2/**", "scripts/live-v2.mjs", "scripts/compare-links.mjs", ".github/workflows/live-v2.yml"]
   schedule:
     - cron: "41 5 * * 2"
   workflow_dispatch:
@@ -44,3 +45,11 @@ jobs:
             exit 0
           fi
           node scripts/live-v2.mjs
+
+      - name: Compare links and formatting (API v1 and v2)
+        if: success() || failure()
+        working-directory: .
+        env:
+          SUPERTEXT_API_KEY: ${{ secrets.SUPERTEXT_API_KEY }}
+          SUPERTEXT_API_KEY_V2: ${{ secrets.SUPERTEXT_API_KEY_V2 }}
+        run: node scripts/compare-links.mjs
