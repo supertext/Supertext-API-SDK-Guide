@@ -4,6 +4,10 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+### Added
+
+- **Publishing to npm and Maven Central** in `release.yml` (jobs *Publish to npm* and *Publish to Maven Central*, a `release` profile in the Java and Kotlin poms), and *Run workflow* with a version publishes an existing release to the registries that don't have it yet. They start working once the accounts and secrets are set up (`docs/DEVELOPER.md` → *Releasing*).
+
 ## 0.7.0 — 2026-11-26
 
 ### Added

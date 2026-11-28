@@ -6,16 +6,25 @@ name: Release
 # The built packages (npm, Python, NuGet, Java and Kotlin jars) are attached to the release.
 # Pushes that add no new version do nothing, and a version that is already
 # released is skipped. 0.x versions are published as pre-releases.
-# After the release, the Python package goes to PyPI and the NuGet package to
-# nuget.org, both with trusted publishing (OIDC, no secrets; environments
-# "pypi" and "nuget"). npm and Maven Central are not automated yet, Packagist
-# reads the tag itself: see docs/DEVELOPER.md → Releasing.
+# After the release the packages go to the registries: PyPI and nuget.org with
+# trusted publishing (OIDC, no secrets; environments "pypi" and "nuget"), npm
+# (environment "npm": trusted publishing, or the secret NPM_TOKEN for the first
+# version) and Maven Central (environment "maven-central", secrets
+# MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD, MAVEN_GPG_KEY,
+# MAVEN_GPG_PASSPHRASE; skipped with a warning without them). Packagist reads
+# the tag itself. Run the workflow by hand with a version to publish an existing
+# release to the registries that don't have it yet. See docs/DEVELOPER.md → Releasing.
 
 on:
   push:
     branches: [main]
     paths: [CHANGELOG.md, .github/workflows/release.yml]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish this existing release (e.g. 0.7.0) to the registries that don't have it yet. Empty: release as usual."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -46,9 +55,12 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
+      publish: ${{ steps.version.outputs.publish }}
+      ref: ${{ steps.version.outputs.ref }}
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
+      REPUBLISH: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +69,13 @@ jobs:
         id: version
         run: |
           set -euo pipefail
+          if [ -n "${REPUBLISH:-}" ]; then
+            if ! [[ "$REPUBLISH" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Not a version: $REPUBLISH"; exit 1; fi
+            gh release view "v$REPUBLISH" >/dev/null || { echo "::error::v$REPUBLISH isn't released yet."; exit 1; }
+            echo "Publishing the existing release v$REPUBLISH to the registries."
+            { echo "version=$REPUBLISH"; echo "release=false"; echo "publish=true"; echo "ref=v$REPUBLISH"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           version=$(grep -m1 -oE '^## \[?[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
           if [ -z "$version" ]; then
             echo "No released version in CHANGELOG.md yet, nothing to do."
@@ -72,17 +91,17 @@ jobs:
               exit 1
             fi
           done
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "release=true" >> "$GITHUB_OUTPUT"
+          { echo "version=$version"; echo "release=true"; echo "publish=true"; echo "ref=$GITHUB_SHA"; } >> "$GITHUB_OUTPUT"
 
   packages:
     name: Build packages
     needs: version
-    if: needs.version.outputs.release == 'true'
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.version.outputs.ref }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -116,6 +135,7 @@ jobs:
   release:
     name: Create the release
     needs: [version, packages]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write # creates the tag and the release
@@ -150,7 +170,8 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    needs: release
+    needs: [version, packages, release]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.packages.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -167,10 +188,12 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: pydist/
+          skip-existing: true
 
   nuget:
     name: Publish to NuGet
-    needs: release
+    needs: [version, packages, release]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.packages.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: nuget
@@ -194,3 +217,84 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push dist/Supertext.Sdk.*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  npm:
+    name: Publish to npm
+    needs: [version, packages, release]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.packages.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/supertext-sdk
+    permissions:
+      id-token: write # trusted publishing and provenance
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24" # its npm (11.5.1 or later) does trusted publishing
+          registry-url: https://registry.npmjs.org
+      - name: Publish
+        env:
+          # Only for the first version: npm trusted publishing needs the package to exist.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if npm view "supertext-sdk@$VERSION" version >/dev/null 2>&1; then
+            echo "supertext-sdk $VERSION is already on npm."; exit 0
+          fi
+          npm publish "dist/supertext-sdk-$VERSION.tgz" --access public --provenance
+
+  maven:
+    name: Publish to Maven Central
+    needs: [version, packages, release]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.packages.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/namespace/com.supertext
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - name: Check the secrets
+        id: secrets
+        run: |
+          if [ -z "$MAVEN_CENTRAL_USERNAME" ] || [ -z "$MAVEN_CENTRAL_PASSWORD" ] || [ -z "$MAVEN_GPG_KEY" ]; then
+            echo "::warning::Maven Central secrets are not set: the Java and Kotlin SDKs were not published. See docs/DEVELOPER.md → Releasing."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+          server-id: central
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+      - name: Publish
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          for sdk in java:supertext-sdk kotlin:supertext-sdk-kotlin; do
+            dir=${sdk%%:*}; artifact=${sdk##*:}
+            if curl -sfI "https://repo1.maven.org/maven2/com/supertext/$artifact/$VERSION/$artifact-$VERSION.pom" >/dev/null; then
+              echo "$artifact $VERSION is already on Maven Central."; continue
+            fi
+            (cd "sdk/$dir" && mvn -B -ntp -Prelease -DskipTests deploy)
+          done

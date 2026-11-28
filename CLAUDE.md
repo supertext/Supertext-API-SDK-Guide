@@ -38,7 +38,7 @@ Run the commands for every SDK you touched (`docs/DEVELOPER.md` → *Tests and C
 
 ## Releases (always)
 
-`.github/workflows/release.yml` releases when `CHANGELOG.md` gets a new `## X.Y.Z — YYYY-MM-DD` section and the version files (`sdk/typescript/package.json`, `sdk/python/pyproject.toml`, `sdk/dotnet/src/Supertext.Sdk/Supertext.Sdk.csproj`, `sdk/java/pom.xml`, `sdk/kotlin/pom.xml` and the six SDK version constants, see `docs/DEVELOPER.md` → *Releasing*) carry the same number. Never tag or create a release by hand. Publishing to npm, PyPI, NuGet, Maven Central and Packagist isn't automated yet (`docs/DEVELOPER.md` → *Releasing*).
+`.github/workflows/release.yml` releases when `CHANGELOG.md` gets a new `## X.Y.Z — YYYY-MM-DD` section and the version files (`sdk/typescript/package.json`, `sdk/python/pyproject.toml`, `sdk/dotnet/src/Supertext.Sdk/Supertext.Sdk.csproj`, `sdk/java/pom.xml`, `sdk/kotlin/pom.xml` and the six SDK version constants, see `docs/DEVELOPER.md` → *Releasing*) carry the same number. Never tag or create a release by hand. After the release the workflow publishes to PyPI, NuGet, npm and Maven Central (the last two once their accounts and secrets exist); Packagist reads the tag. *Run workflow* with a version publishes an existing release to registries that lack it (`docs/DEVELOPER.md` → *Releasing*).
 
 ## Repo setup (always)
 
