@@ -56,6 +56,7 @@ class UrllibTransport:
             request.url, data=request.body, headers=dict(request.headers), method=request.method
         )
         try:
+            # nosemgrep: dynamic-urllib-use-detected -- the integrator's base URL plus fixed paths
             with urllib.request.urlopen(req, timeout=request.timeout) as response:
                 return HttpResponse(response.status, response.read(), _lower(dict(response.headers.items())))
         except urllib.error.HTTPError as error:

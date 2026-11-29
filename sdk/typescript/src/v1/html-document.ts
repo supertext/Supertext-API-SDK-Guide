@@ -92,6 +92,7 @@ export function readSegments(html: string, kind: (id: number) => boolean | null)
     const id = Number(m[2] ?? m[3] ?? m[4])
     const contentStart = start.lastIndex
     // Count nested elements with the same name to find the matching closing tag.
+    // nosemgrep: detect-non-literal-regexp -- the tag name is matched by START and escaped with escapeRegExp
     const tags = new RegExp(`<(/?)${escapeRegExp(tag)}(?=[\\s>/])[^>]*?(/?)>`, 'gi')
     tags.lastIndex = contentStart
     let depth = 1

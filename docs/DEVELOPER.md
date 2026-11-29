@@ -45,6 +45,7 @@ Nothing in the SDK tests talks to the live API; only the language list check bel
 
 ## Code quality and security checks
 
+- **Security scan** workflow (`.github/workflows/security-scan.yml`; on code changes, pull requests, weekly on Monday and by hand): [Semgrep](https://semgrep.dev) (`p/default`, `p/typescript`, `p/javascript`, `p/php`, `p/python`, `p/csharp`, `p/java`, `p/kotlin`, `p/secrets`, `p/owasp-top-ten`, `p/github-actions`, `p/dockerfile`) fails on any finding. Accepted findings carry a `nosemgrep: <rule> -- <reason>` comment on the line before. Locally: `pipx install semgrep==1.187.0`, then the `semgrep scan` command from the workflow in the repo root.
 - **Scorecard** workflow (`.github/workflows/scorecard.yml`; weekly, on every push to `main` and when branch protection changes): [OpenSSF Scorecard](https://scorecard.dev) scores the repo's security practices (pinned actions, token permissions, branch protection, dependency updates, static analysis); findings appear under *Security → Code scanning*, results are published to the public Scorecard API.
 - *Checks* workflow (`checks.yml`): actionlint and zizmor lint the workflows on every push and PR; dependency review fails a PR that adds a package with a known vulnerability (moderate or worse).
 - *Links* workflow (`links.yml`): lychee checks all Markdown links weekly and when docs change; broken links open or update the issue "Broken links in the docs"; exclusions in `.lycheeignore`.
