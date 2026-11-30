@@ -15,7 +15,7 @@ pip install supertext-sdk
 from supertext import v1          # or: from supertext.v1 import SupertextClient
 ```
 
-Everything that talks to the API lives in `supertext.v1` (API v1). A later API version gets `supertext.v2` next to it, so an integration moves when it's ready. The top-level package holds only `v1` and `SDK_VERSION`.
+Everything that talks to the API lives in `supertext.v1` (API v1). API v2 is in `supertext.v2` next to it (see [API v2](#api-v2)), so an integration moves when it's ready. The top-level package holds only `v1`, `v2` and `SDK_VERSION`.
 
 ## API key
 
@@ -174,6 +174,31 @@ v1.SupertextClient(
 ```
 
 A blank key doesn't fail in the constructor, only on the first request. The transport (`supertext.transport`, re-exported from `supertext.v1`) is shared by all API versions. A custom `transport` raises `OSError` when there's no HTTP answer; the client turns that into `transport_error`.
+
+## API v2
+
+Supertext's platform API (`https://api-platform.supertext.com/v1/`, `Authorization: Bearer st_live_…`) is in `supertext.v2`, next to v1. `translate_texts` takes the same segments and returns the same keys; texts go in direct requests of up to 10,000 characters (HTML segments with `tag_handling="html"`), a longer segment through the file endpoint. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role); API v2 takes the workspace keys (`st_live_…`) described in [Supertext's v2 documentation](https://www.supertext.com/en/neo/documentation/api).
+
+```python
+import os
+from supertext import v2
+
+client = v2.SupertextClient(os.environ.get("SUPERTEXT_API_KEY"))
+german = client.translate_texts(
+    {"title": "Hello & welcome", "body": v2.Segment("<p>Our <b>new</b> shop opens on Monday.</p>", html=True)},
+    "de-CH",
+    source_lang="en",
+    politeness="more",
+    glossary={"shop": "Laden"},
+)
+with open("offer.docx", "rb") as f:
+    docx = client.translate_file(f.read(), "offer.docx", "fr-CH")  # .content, .filename
+
+# In your webhook endpoint: the raw body, before parsing it
+event = v2.verify_webhook(os.environ["SUPERTEXT_WEBHOOK_SECRET"], request.headers, request.body)
+```
+
+What else is there: `translate_text` (one request, with the detected source language and enforced glossary terms) and `quote_text`; documents with `translate_file` (upload, wait, download, always delete) or the single steps `submit_file`, `get_file_status`, `wait_for_file`, `download_file` (`None` while not ready), `delete_file`, and `quote_file`; `detect_language`, `detect_file_language` and their quotes; human review with `quote_fused_text`/`order_fused_text`, `get_fused_text_status`, `get_fused_text` (and the same for files: `order_fused_file`, `get_fused_file_status`, `download_fused_file`); `get_account`, `get_features`, `validate_api_key`, `check_api_key` (same `ApiKeyCheck` as v1, on `GET account`); webhooks (`create_webhook`, whose secret is returned only once, `list_webhooks`, `get_webhook`, `update_webhook`, `delete_webhook`, `test_webhook`). Errors are one type with the codes of `spec/v2/errors.json` (`insufficient_credit`, `invalid_request`, `authentication_failure`, …) and Supertext's `detail`, `api_error_code`, `error_id` and `reason`. More: [integration guide → API v2](../../docs/integration-guide.md#16-api-v2-the-supertext-platform-api).
 
 ## Translation files
 

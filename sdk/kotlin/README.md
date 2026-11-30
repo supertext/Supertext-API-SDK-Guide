@@ -8,20 +8,20 @@ Kotlin/JVM on Java 11+. The only runtime dependency is the Kotlin standard libra
 
 ```kotlin
 // build.gradle.kts
-implementation("com.supertext:supertext-sdk-kotlin:0.7.0")
+implementation("com.supertext:supertext-sdk-kotlin:0.8.0")
 ```
 
 ```xml
 <dependency>
   <groupId>com.supertext</groupId>
   <artifactId>supertext-sdk-kotlin</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 
 The package isn't on Maven Central yet; until it is, use the jar attached to a [release](https://github.com/Supertext/Supertext-API-SDK-Guide/releases) or build it from `sdk/kotlin` (`mvn package`).
 
-Everything that talks to the API is versioned: API v1 lives in the package `com.supertext.sdk.v1`. A later API version gets `com.supertext.sdk.v2` next to it, so an integration can move at its own pace. Version-neutral parts stay in `com.supertext.sdk`: `SDK_VERSION` (this SDK's version) and the HTTP layer (`Transport`, `JdkHttpTransport`).
+Everything that talks to the API is versioned: API v1 lives in the package `com.supertext.sdk.v1`. API v2 is in `com.supertext.sdk.v2` next to it (see [API v2](#api-v2)), so an integration can move at its own pace. Version-neutral parts stay in `com.supertext.sdk`: `SDK_VERSION` (this SDK's version) and the HTTP layer (`Transport`, `JdkHttpTransport`).
 
 ## API key
 
@@ -169,6 +169,32 @@ SupertextClient(
 ```
 
 `translateTexts(segments, target, source, politeness, maxCharacters)` sets the document size (default `SupertextClient.DEFAULT_MAX_CHARACTERS`, 900,000). Durations must be positive and `maxRetries` not negative (`IllegalArgumentException`); a blank key doesn't fail here, the first request throws `missing_api_key` without sending anything.
+
+## API v2
+
+Supertext's platform API (`https://api-platform.supertext.com/v1/`, `Authorization: Bearer st_live_…`) is in `com.supertext.sdk.v2`, next to v1. `translateTexts` takes the same segments and returns the same keys; texts go in direct requests of up to 10,000 characters (HTML segments with `TagHandling.HTML`), a longer segment through the file endpoint. Calls block, as in v1. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role); API v2 takes the workspace keys (`st_live_…`) described in [Supertext's v2 documentation](https://www.supertext.com/en/neo/documentation/api).
+
+```kotlin
+import com.supertext.sdk.v1.Politeness
+import com.supertext.sdk.v1.Segment
+import com.supertext.sdk.v2.SupertextClient
+import com.supertext.sdk.v2.Webhooks
+
+val client = SupertextClient(System.getenv("SUPERTEXT_API_KEY"))
+val german = client.translateTexts(
+    linkedMapOf("title" to Segment.text("Hello & welcome"), "body" to Segment.html("<p>Our <b>new</b> shop opens on Monday.</p>")),
+    "de-CH",
+    sourceLang = "en",
+    politeness = Politeness.MORE,
+    glossary = mapOf("shop" to "Laden"),
+)
+val docx = client.translateFile(File("offer.docx").readBytes(), "offer.docx", "fr-CH") // content, fileName
+
+// In your webhook endpoint: the raw body, before parsing it
+val event = Webhooks.verify(System.getenv("SUPERTEXT_WEBHOOK_SECRET"), headers, rawBody)
+```
+
+What else is there: `translateText` (one request, with the detected source language and enforced glossary terms) and `quoteText`; documents with `translateFile` (upload, wait, download, always delete) or the single steps `submitFile`, `getFileStatus`, `waitForFile`, `downloadFile` (`null` while not ready), `deleteFile`, and `quoteFile`; `detectLanguage`, `detectFileLanguage` and their quotes; human review with `quoteFusedText`/`orderFusedText`, `getFusedTextStatus`, `getFusedText` (and the same for files: `orderFusedFile`, `getFusedFileStatus`, `downloadFusedFile`); `getAccount`, `getFeatures`, `validateApiKey`, `checkApiKey` (same `ApiKeyCheck` as v1, on `GET account`); webhooks (`createWebhook`, whose secret is returned only once, `listWebhooks`, `getWebhook`, `updateWebhook`, `deleteWebhook`, `testWebhook`). Errors are one type with the codes of `spec/v2/errors.json` (`insufficient_credit`, `invalid_request`, `authentication_failure`, …) and Supertext's `detail`, `apiErrorCode`, `errorId` and `reason`. More: [integration guide → API v2](../../docs/integration-guide.md#16-api-v2-the-supertext-platform-api).
 
 ## Translation files
 

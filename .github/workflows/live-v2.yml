@@ -1,0 +1,55 @@
+name: Live API v2
+
+# Runs scripts/live-v2.mjs against Supertext's platform API with the TypeScript v2 client: key check,
+# account, features, a quote and one small translation (a few characters of credit). Weekly, by hand,
+# and on changes to the v2 client or the check. Needs the secret SUPERTEXT_API_KEY_V2. Then
+# scripts/compare-links.mjs prints how API v1 and v2 keep links in sample sentences (diagnostic).
+# See docs/DEVELOPER.md → Tests and CI.
+on:
+  pull_request:
+    paths: ["sdk/typescript/src/v2/**", "scripts/live-v2.mjs", "scripts/compare-links.mjs", ".github/workflows/live-v2.yml"]
+  push:
+    branches: [main]
+    paths: ["sdk/typescript/src/v2/**", "scripts/live-v2.mjs", "scripts/compare-links.mjs", ".github/workflows/live-v2.yml"]
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Live API v2
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      - name: Check against the live API
+        working-directory: .
+        env:
+          SUPERTEXT_API_KEY_V2: ${{ secrets.SUPERTEXT_API_KEY_V2 }}
+        run: |
+          if [ -z "$SUPERTEXT_API_KEY_V2" ]; then
+            echo "::warning::Secret SUPERTEXT_API_KEY_V2 is not set: API v2 can't be checked live."
+            exit 0
+          fi
+          node scripts/live-v2.mjs
+
+      - name: Compare links and formatting (API v1 and v2)
+        if: success() || failure()
+        working-directory: .
+        env:
+          SUPERTEXT_API_KEY: ${{ secrets.SUPERTEXT_API_KEY }}
+          SUPERTEXT_API_KEY_V2: ${{ secrets.SUPERTEXT_API_KEY_V2 }}
+        run: node scripts/compare-links.mjs

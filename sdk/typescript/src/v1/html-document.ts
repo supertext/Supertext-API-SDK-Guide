@@ -1,3 +1,4 @@
+import { trimAscii, withoutTags } from '../text.js'
 /**
  * Packs texts into the HTML document sent to Supertext and reads them back.
  *
@@ -56,9 +57,7 @@ export function decodeEntities(text: string): string {
 
 /** Plain text back from a translated segment: line breaks from <br>, tags removed, whitespace collapsed. */
 export function toPlainText(inner: string): string {
-  const text = inner
-    .replace(/<br\s*\/?>/gi, '\u001e') // keep line breaks through the whitespace collapse
-    .replace(/<[^>]*>/g, '')
+  const text = withoutTags(inner.replace(/<br\s*\/?>/gi, '\u001e')) // keep line breaks through the whitespace collapse
     .replace(/[ \t\n\r\f]+/g, ' ')
     .replace(/ ?\u001e ?/g, '\n')
     .replace(/^ +| +$/g, '')
@@ -112,7 +111,7 @@ export function readSegments(html: string, kind: (id: number) => boolean | null)
     const asHtml = Number.isSafeInteger(id) ? kind(id) : null
     if (asHtml !== null && !out.has(id)) {
       const inner = html.slice(contentStart, end)
-      out.set(id, asHtml ? inner.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, '') : toPlainText(inner))
+      out.set(id, asHtml ? trimAscii(inner) : toPlainText(inner))
     }
     start.lastIndex = after
   }

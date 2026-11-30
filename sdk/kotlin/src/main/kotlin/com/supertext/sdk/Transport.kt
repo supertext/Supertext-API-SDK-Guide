@@ -49,20 +49,34 @@ public class HttpRequestData(
  * @param headers first value per header name (looked up case-insensitively)
  * @param body the body decoded as UTF-8 (`""` for none)
  */
-public class HttpResponseData(
+public class HttpResponseData private constructor(
     public val status: Int,
-    headers: Map<String, String>? = null,
-    body: String? = null,
+    headers: Map<String, String>?,
+    private val bytes: ByteArray,
 ) {
+    public constructor(status: Int, headers: Map<String, String>? = null, body: String? = null) :
+        this(status, headers, (body ?: "").toByteArray(StandardCharsets.UTF_8))
+
     private val headerMap: Map<String, String> =
         TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER).apply { if (headers != null) putAll(headers) }
 
-    public val body: String = body ?: ""
+    /** The body decoded as UTF-8 (the API answers in UTF-8). */
+    public val body: String get() = String(bytes, StandardCharsets.UTF_8)
+
+    /** The body as bytes (downloads of binary documents). */
+    public val bodyBytes: ByteArray get() = bytes.copyOf()
 
     /** A header's value, or `null`; the name is case-insensitive. */
     public fun header(name: String): String? = headerMap[name]
 
     override fun toString(): String = "HTTP $status"
+
+    public companion object {
+        /** An answer with the body as bytes. */
+        @JvmStatic
+        public fun ofBytes(status: Int, headers: Map<String, String>?, body: ByteArray): HttpResponseData =
+            HttpResponseData(status, headers, body.copyOf())
+    }
 }
 
 /** The default [Transport]: the JDK's [HttpClient]. */
@@ -85,12 +99,12 @@ public class JdkHttpTransport(
             request.method,
             if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofByteArray(body),
         )
-        // The API answers in UTF-8; decode as such whatever the Content-Type says.
-        val response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+        // Bytes: downloads can be binary documents. HttpResponseData.body decodes UTF-8, whatever the Content-Type says.
+        val response = http.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray())
         val headers = LinkedHashMap<String, String>()
         for ((name, values) in response.headers().map()) {
             if (values.isNotEmpty()) headers[name] = values[0]
         }
-        return HttpResponseData(response.statusCode(), headers, response.body())
+        return HttpResponseData.ofBytes(response.statusCode(), headers, response.body())
     }
 }

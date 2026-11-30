@@ -22,7 +22,7 @@ You need a Supertext API key. No Supertext account yet? Create one at [supertext
 
 PHP is on Packagist, Python on PyPI and .NET on NuGet (from 0.6.0). npm and Maven Central (Java, Kotlin) aren't set up yet; until they are, use the files attached to a [release](https://github.com/Supertext/Supertext-API-SDK-Guide/releases) or build from this repository.
 
-All six offer the same things, named the way each language expects, in a **`v1` namespace** for the API version (TypeScript `supertext-sdk/v1`, PHP `Supertext\Sdk\V1`, Python `supertext.v1`, .NET `Supertext.Sdk.V1`, Java and Kotlin `com.supertext.sdk.v1`), so a later API version can sit next to it:
+All six offer the same things, named the way each language expects, in a **`v1` namespace** for the API version (TypeScript `supertext-sdk/v1`, PHP `Supertext\Sdk\V1`, Python `supertext.v1`, .NET `Supertext.Sdk.V1`, Java and Kotlin `com.supertext.sdk.v1`), with API v2 next to it (below):
 
 - `translateTexts(segments, target, source?, politeness?)`: many keyed texts (plain or HTML) in one go, split into documents under the size limit, translated one after the other, read back by key.
 - `translateHtml(html, target, source?, politeness?)`: one HTML document, the full round trip.
@@ -34,6 +34,8 @@ All six offer the same things, named the way each language expects, in a **`v1` 
 - `TranslationFiles` (outside `v1`, it doesn't call the API): export segments as XLIFF 1.2 or HTML for translation elsewhere (a CAT tool, a translator, Supertext's web app) and import the translated file safely, with a check whether the source changed since. See the [guide](docs/integration-guide.md#15-translation-files-xliff-and-html).
 - One error type with stable codes (`authentication_failure`, `invalid_language_pair`, `quota_exceeded`, …) to show users a message in their language.
 - Built in: the `Supertext-Auth-Key` header (pasted prefixes stripped), the exact multipart upload the API accepts, HTTP 429 retries with `Retry-After`, polling with a timeout, and deleting the file afterwards, also after errors.
+
+**API v2** (Supertext's platform API, `https://api-platform.supertext.com/v1/`, workspace keys `st_live_…`) is in a **`v2` namespace** next to it (TypeScript `supertext-sdk/v2`, PHP `Supertext\Sdk\V2`, Python `supertext.v2`, .NET `Supertext.Sdk.V2`, Java and Kotlin `com.supertext.sdk.v2`): `translateTexts` with the same keyed segments, now as direct text requests (10,000 characters each, HTML with `tag_handling`); `translateText`, AI translation of DOCX, PPTX, XLSX, PDF and other documents (`translateFile`), language detection, quotes, human review (`orderFusedText`, `orderFusedFile`), the account, webhooks with a signature check (`verifyWebhook`), and errors from Supertext's problem answers (`insufficient_credit`, `invalid_request`, …). See the [guide](docs/integration-guide.md#16-api-v2-the-supertext-platform-api).
 
 Quick look (TypeScript; the others are in their READMEs):
 

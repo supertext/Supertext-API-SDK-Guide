@@ -1,0 +1,77 @@
+{
+  "description": "checkApiKey() of the v2 client: like ../api-key-check.json (same fields, same statuses, Plugin Health stores them), but the request is GET account (cost-free, timeout keyCheckTimeoutSeconds, the usual 429 retries), errorCode is the problem+json `code` (null if none, at most 100 characters) and the fingerprint is the SHA-256 (lower-case hex) of the key as the v2 authHeader() sends it (a pasted `Bearer ` removed); '' for a blank key, which gives missing without a request.",
+  "keyCheckTimeoutSeconds": 10,
+  "fingerprint": [
+    {
+      "apiKey": "st_live_abc123",
+      "fingerprint": "aed3dc82623d07fe2d674bb842d792acef5c94ca837407731f89d3cf00dfde0c"
+    },
+    {
+      "apiKey": "  Bearer st_live_abc123 ",
+      "fingerprint": "aed3dc82623d07fe2d674bb842d792acef5c94ca837407731f89d3cf00dfde0c"
+    },
+    {
+      "apiKey": "Bearer",
+      "fingerprint": ""
+    },
+    {
+      "apiKey": "",
+      "fingerprint": ""
+    }
+  ],
+  "apiKeyCheck": [
+    {
+      "answer": {
+        "status": 200,
+        "body": "{\"workspace_id\":\"ws_1\",\"workspace_name\":\"W\",\"api_key_name\":\"CMS\",\"api_key_prefix\":\"st_live_abc\",\"api_key_expires_at\":\"2027-01-01T00:00:00Z\"}"
+      },
+      "status": "ok",
+      "httpStatus": 200,
+      "errorCode": null
+    },
+    {
+      "answer": {
+        "status": 401,
+        "body": "{\"code\":\"unauthorized\",\"detail\":\"Missing or invalid API key.\",\"status\":401}"
+      },
+      "status": "invalid",
+      "httpStatus": 401,
+      "errorCode": "unauthorized"
+    },
+    {
+      "answer": {
+        "status": 403,
+        "body": "{\"code\":\"forbidden\",\"detail\":\"No.\"}"
+      },
+      "status": "invalid",
+      "httpStatus": 403,
+      "errorCode": "forbidden"
+    },
+    {
+      "answer": {
+        "status": 502,
+        "body": "<html>Bad gateway</html>"
+      },
+      "status": "unreachable",
+      "httpStatus": 502,
+      "errorCode": null
+    },
+    {
+      "answer": {
+        "transportError": true
+      },
+      "status": "unreachable",
+      "httpStatus": null,
+      "errorCode": null
+    },
+    {
+      "answer": {
+        "status": 418,
+        "body": "{\"code\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+      },
+      "status": "error",
+      "httpStatus": 418,
+      "errorCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ]
+}

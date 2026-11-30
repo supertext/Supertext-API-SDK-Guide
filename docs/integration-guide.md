@@ -21,7 +21,8 @@ Contents:
 13. [Testing](#13-testing)
 14. [The API key check and version reports](#14-the-api-key-check-and-version-reports)
 15. [Translation files: XLIFF and HTML](#15-translation-files-xliff-and-html)
-16. [Checklist](#16-checklist)
+16. [API v2: the Supertext platform API](#16-api-v2-the-supertext-platform-api)
+17. [Checklist](#17-checklist)
 
 The HTTP details are summarised in the [API reference](api-reference.md).
 
@@ -358,7 +359,36 @@ An alternative to the API: the integration exports an item's segments as a file,
 
 **In the plugin UI:** *Export for translation* (format: XLIFF or HTML; target languages; for list views several items) and *Import translation* (file upload, then a summary: imported, skipped because the source changed, untranslated, invalid). File names like `<plugin>-<reference>-<target>.xlf` help people keep files apart; the SDK doesn't depend on them.
 
-## 16. Checklist
+## 16. API v2: the Supertext platform API
+
+Supertext's newer API (documentation: [supertext.com/en/neo/documentation/api](https://www.supertext.com/en/neo/documentation/api), OpenAPI: [`spec/v2/openapi.json`](../spec/v2/openapi.json)) is very similar, at a new address and with more functions: text translation in one request without a document, AI translation of real documents (DOCX, PPTX, XLSX, PDF with OCR, SRT, …), language detection, quotes before anything is charged, human review ("fused" translations), the account behind a key, and webhooks. The SDKs have it as **`v2`** next to `v1` (TypeScript `supertext-sdk/v2`, PHP `Supertext\Sdk\V2`, Python `supertext.v2`, .NET `Supertext.Sdk.V2`, Java and Kotlin `com.supertext.sdk.v2`), so an integration moves when it's ready; both can be used side by side. Everything above about segments, rich text, writing back, security and testing applies unchanged.
+
+**What is different:**
+
+| | API v1 | API v2 |
+| --- | --- | --- |
+| Base URL | `https://api.supertext.com/v1/` | `https://api-platform.supertext.com/v1/` |
+| Key | `Authorization: Supertext-Auth-Key <key>` | `Authorization: Bearer st_live_…` (a workspace key; a pasted `Bearer ` is stripped, blank = `missing_api_key`, nothing sent; [`spec/v2/auth-header.json`](../spec/v2/auth-header.json)) |
+| Texts | packed into an HTML document, uploaded, polled | `POST translate/ai/text`: up to 10,000 characters per request, answered at once; HTML segments with `tag_handling: html` |
+| Documents | HTML only | any supported format, `glossary`, `use_ocr` |
+| Errors | `error_code` in a JSON body | `application/problem+json` with `code`, `detail`, `error_id` (and `reason` on 402) |
+| Key check | `GET features` | `GET account` (cost-free; also returns workspace and key name) |
+
+No Supertext account yet? Create one at [supertext.com](https://www.supertext.com/person/en/account/signin). Generate your API key at [supertext.com → Integrations → API](https://www.supertext.com/en/integrations/api) (requires the Admin role); v2 takes the workspace keys (`st_live_…`) described in the [v2 documentation](https://www.supertext.com/en/neo/documentation/api).
+
+**`translateTexts` in v2** takes the same keyed segments as in v1 and returns the same keys in input order ([`spec/v2/batching.json`](../spec/v2/batching.json)): blank segments come back unchanged without being sent; plain-text segments go in `translate/ai/text` requests of at most 10,000 characters, HTML segments in separate requests with `tag_handling: html` (so each one is still translated on its own, section 7); a single segment longer than the limit goes through the file endpoint as an HTML document, exactly like v1. Language codes are sent as given: resolve CMS languages with `Languages` (section 6) first; a blank target is `unsupported_language` without a request. Politeness and the glossary (at most 100 terms) are passed through.
+
+**Single steps:** `translateText` (one request, with `detectedSourceLang` and the glossary terms enforced) and `quoteText`; `submitFile` → `getFileStatus`/`waitForFile` → `downloadFile` (`null` while not ready) → `deleteFile`, or all of it in `translateFile` (it always deletes, also after errors) and `translateHtml`; `quoteFile`; `detectLanguage`/`detectFileLanguage` and their quotes; `getAccount`, `getFeatures`, `validateApiKey`, `checkApiKey` (the same `ApiKeyCheck` as v1, fingerprint of the key without `Bearer`; [`spec/v2/api-key-check.json`](../spec/v2/api-key-check.json)). Names follow each language (`translate_texts`, `TranslateTextsAsync`).
+
+**Human review** (`orderFusedText`/`orderFusedFile`, `getFusedTextStatus`/`getFusedFileStatus`, `getFusedText`/`downloadFusedFile`, `quoteFusedText`/`quoteFusedFile`): a reviewer checks the AI translation; it can take hours, so don't wait in a request: store the `translationId`, then poll on a schedule or let a webhook tell you. The source language is required. Pass an `idempotencyKey` (for example the item and language) for text orders, so a retried request doesn't order twice. Always show the quote (`prices`, estimated duration) before ordering: orders are charged when accepted.
+
+**Webhooks** (`createWebhook`, `listWebhooks`, `getWebhook`, `updateWebhook`, `deleteWebhook`, `testWebhook`): the secret (`whsec_…`) is returned only by `createWebhook`; store it like the API key (it isn't in `toString`). Verify every delivery with `verifyWebhook` / `Webhooks.verify(secret, headers, rawBody)` before trusting it ([`spec/v2/webhooks.json`](../spec/v2/webhooks.json)): Standard Webhooks, HMAC-SHA256 over `webhook-id.webhook-timestamp.body` with the base64 part of the secret, constant-time comparison, timestamps more than 5 minutes off refused. Any failure is `invalid_webhook`: answer 400 and do nothing. Pass the raw body as received; parsing and re-serialising it breaks the signature. Treat a verified event as a hint and fetch the status, because deliveries can repeat or arrive out of order.
+
+**Errors** ([`spec/v2/errors.json`](../spec/v2/errors.json)): one error type per SDK (`SupertextException` / `SupertextError`) with these codes: `missing_api_key`, `authentication_failure` (401, 403), `insufficient_credit` (402: tell the user to top up their Supertext account), `invalid_request` (422: a language pair or option Supertext doesn't take), `unsupported_language` (blank code, nothing sent), `not_found`, `conflict` (409), `payload_too_large`, `too_many_requests`, `service_unavailable` (5xx), `unexpected_status`, `transport_error`, `incomplete_response`, `translation_error`, `file_deleted`, `timeout`, `invalid_webhook`. `detail` is Supertext's `detail` (else the answer without tags, at most 200 characters), `apiErrorCode` its `code`, `errorId` its `error_id` (quote it to Supertext support), `reason` the 402 reason. HTTP 429 is retried as in v1 (section 9). The key never appears in an error.
+
+**Testing:** [`stand-in/stand-in-v2.mjs`](../stand-in/stand-in-v2.mjs) answers the v2 endpoints with real translations of the sample texts and has the same test hooks as the v1 stand-in (key `invalid` → 401, `no-credit` → 402, a 429 on the first billable request); every SDK passes `node stand-in/conformance.mjs --v2 -- <program>` ([`spec/v2/conformance.json`](../spec/v2/conformance.json)).
+
+## 17. Checklist
 
 - [ ] `Authorization: Supertext-Auth-Key <key>`, pasted prefix stripped, blank key = no request
 - [ ] Language mapping per CMS language (combo box of the Supertext targets, `suggestTarget` preselected), defaults only from `Languages.defaultTarget`; `unsupported_language` shown with where to map it; formal/informal only where the target supports it
@@ -375,3 +405,4 @@ An alternative to the API: the integration exports an item's segments as a file,
 - [ ] Version reports and the ping endpoint with Supertext Plugin Health (*Send version information to Supertext* setting, on by default; reports from server code only)
 - [ ] Translation files (if offered): `TranslationFiles` for both formats, the item found by `reference`, segments collected again for the import, `source_changed` asked about, upload size and permissions checked
 - [ ] Tests with a fake HTTP layer and against the stand-in; a manual round against the live API
+- [ ] API v2 (if used): `Bearer` workspace key, `insufficient_credit` shown with what to do, quotes shown before human-review orders, webhooks verified with the raw body

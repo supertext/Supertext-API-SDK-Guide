@@ -2,7 +2,7 @@
 
 Client for the Supertext AI translation API: translate HTML and texts, with the supported languages, rate-limit retries and HTML packing handled for you. NuGet package `Supertext.Sdk`, `net10.0` (runs on .NET 10 and later; tested on .NET 10 and 11), no dependencies.
 
-Everything that talks to the API v1 is in the namespace **`Supertext.Sdk.V1`**. A later API version gets `Supertext.Sdk.V2` next to it, so an integration can move at its own pace. Only the SDK's version, `Supertext.Sdk.SdkInfo.Version`, is outside the versioned namespace.
+Everything that talks to the API v1 is in the namespace **`Supertext.Sdk.V1`**. API v2 is in `Supertext.Sdk.V2` next to it (see [API v2](#api-v2)), so an integration can move at its own pace. Only the SDK's version, `Supertext.Sdk.SdkInfo.Version`, is outside the versioned namespace.
 
 It packages what Supertext's CMS plugins learned against the live API (October 2026). Background and the protocol: [integration guide](../../docs/integration-guide.md).
 
@@ -134,6 +134,28 @@ Version reports to the Supertext Commando Center and its ping endpoint are [Supe
 | `TimeProvider` | `TimeProvider.System` | Clock for the polling timeout and the key check's `CheckedAt`; replace in tests |
 
 Also public: `SupertextClient.AuthHeader(key)`, `SupertextClient.RetryDelayMs(attempt, retryAfter)`, `HtmlDocument.Build` / `Parse` if you build documents yourself.
+
+## API v2
+
+Supertext's platform API (`https://api-platform.supertext.com/v1/`, `Authorization: Bearer st_live_…`) is in `Supertext.Sdk.V2`, next to v1. `TranslateTextsAsync` takes the same segments and returns the same keys; texts go in direct requests of up to 10,000 characters (HTML segments with `tag_handling` html), a longer segment through the file endpoint. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role); API v2 takes the workspace keys (`st_live_…`) described in [Supertext's v2 documentation](https://www.supertext.com/en/neo/documentation/api).
+
+```csharp
+using Supertext.Sdk.V1;  // Segment, Politeness
+using V2 = Supertext.Sdk.V2;
+
+var client = new V2.SupertextClient(Environment.GetEnvironmentVariable("SUPERTEXT_API_KEY"));
+var german = await client.TranslateTextsAsync(new Dictionary<string, Segment>
+{
+    ["title"] = new("Hello & welcome"),
+    ["body"] = new("<p>Our <b>new</b> shop opens on Monday.</p>", Html: true),
+}, "de-CH", sourceLang: "en", politeness: Politeness.More, glossary: new Dictionary<string, string> { ["shop"] = "Laden" });
+var docx = await client.TranslateFileAsync(await File.ReadAllBytesAsync("offer.docx"), "offer.docx", "fr-CH"); // Content, FileName
+
+// In your webhook endpoint: the raw body, before parsing it
+var evt = V2.Webhooks.Verify(secret, request.Headers.Select(h => KeyValuePair.Create(h.Key, h.Value.ToString())), rawBody);
+```
+
+What else is there: `TranslateTextAsync` (one request, with the detected source language and enforced glossary terms) and `QuoteTextAsync`; documents with `TranslateFileAsync` (upload, wait, download, always delete) or the single steps `SubmitFileAsync`, `GetFileStatusAsync`, `WaitForFileAsync`, `DownloadFileAsync` (`null` while not ready), `DeleteFileAsync`, and `QuoteFileAsync`; `DetectLanguageAsync`, `DetectFileLanguageAsync` and their quotes; human review with `QuoteFusedTextAsync`/`OrderFusedTextAsync`, `GetFusedTextStatusAsync`, `GetFusedTextAsync` (and the same for files: `OrderFusedFileAsync`, `GetFusedFileStatusAsync`, `DownloadFusedFileAsync`); `GetAccountAsync`, `GetFeaturesAsync`, `ValidateApiKeyAsync`, `CheckApiKeyAsync` (same `ApiKeyCheck` as v1, on `GET account`); webhooks (`CreateWebhookAsync`, whose secret is returned only once, `ListWebhooksAsync`, `GetWebhookAsync`, `UpdateWebhookAsync`, `DeleteWebhookAsync`, `TestWebhookAsync`). Errors are one type with the codes of `spec/v2/errors.json` (`insufficient_credit`, `invalid_request`, `authentication_failure`, …) and Supertext's `detail`, `ApiErrorCode`, `ErrorId` and `Reason` (`SupertextException`). More: [integration guide → API v2](../../docs/integration-guide.md#16-api-v2-the-supertext-platform-api).
 
 ## Translation files
 

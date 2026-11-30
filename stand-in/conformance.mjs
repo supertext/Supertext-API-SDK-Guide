@@ -3,7 +3,8 @@
  * Runs an SDK's conformance program against the stand-in for every scenario in
  * spec/conformance.json.
  *
- *   node stand-in/conformance.mjs -- <command> [args…]
+ *   node stand-in/conformance.mjs -- <command> [args…]          (API v1)
+ *   node stand-in/conformance.mjs --v2 -- <command> [args…]     (API v2, spec/v2/conformance.json)
  *
  * The command is started once per scenario with SUPERTEXT_API_URL and
  * SUPERTEXT_API_KEY set and the scenario's request as JSON on stdin. It must
@@ -13,14 +14,16 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { createStandIn } from './stand-in.mjs';
+import { createStandInV2 } from './stand-in-v2.mjs';
 
+const v2 = process.argv.slice(2, process.argv.indexOf('--')).includes('--v2');
 const separator = process.argv.indexOf('--');
 const command = separator >= 0 ? process.argv.slice(separator + 1) : [];
 if (command.length === 0) {
-  console.error('usage: node stand-in/conformance.mjs -- <command> [args…]');
+  console.error('usage: node stand-in/conformance.mjs [--v2] -- <command> [args…]');
   process.exit(2);
 }
-const spec = JSON.parse(readFileSync(new URL('../spec/conformance.json', import.meta.url), 'utf8'));
+const spec = JSON.parse(readFileSync(new URL(v2 ? '../spec/v2/conformance.json' : '../spec/conformance.json', import.meta.url), 'utf8'));
 
 const run = (env, input) =>
   new Promise((resolve, reject) => {
@@ -36,7 +39,7 @@ const run = (env, input) =>
 
 let failures = 0;
 for (const scenario of spec.scenarios) {
-  const server = createStandIn({ rateLimit: scenario.rateLimit });
+  const server = (v2 ? createStandInV2 : createStandIn)({ rateLimit: scenario.rateLimit });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/v1/`;
   const problems = [];
@@ -60,6 +63,9 @@ for (const scenario of spec.scenarios) {
     const stats = await (await fetch(`${base}../__stand-in/stats`)).json();
     for (const [name, value] of Object.entries(scenario.expectedStats ?? {})) {
       if (stats[name] !== value) problems.push(`stand-in ${name}: expected ${value}, got ${stats[name]}`);
+    }
+    for (const [name, value] of Object.entries(scenario.expectedText ?? {})) {
+      if (stats.lastText?.[name] !== value) problems.push(`text request ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(stats.lastText?.[name])}`);
     }
     for (const [name, value] of Object.entries(scenario.expectedUpload ?? {})) {
       if (stats.lastUpload?.[name] !== value) problems.push(`upload ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(stats.lastUpload?.[name])}`);

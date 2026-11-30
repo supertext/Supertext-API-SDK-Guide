@@ -1,0 +1,215 @@
+{
+  "description": "End-to-end scenarios every SDK's v2 client passes against the v2 stand-in (node stand-in/conformance.mjs --v2 -- <program>). Each SDK ships a v2 conformance program: it reads one request as JSON on stdin ({sourceLang, targetLang, politeness, maxCharacters, segments}), translates it with the v2 client's translateTexts (codes passed as given; maxCharacters only when present) using SUPERTEXT_API_URL and SUPERTEXT_API_KEY from the environment (poll interval 100 ms), and prints {\"translations\": {key: text}} or {\"error\": {\"code\": …, \"status\": …}} as JSON on stdout. Exit code 0 in both cases.",
+  "scenarios": [
+    {
+      "name": "plain and HTML texts in two requests, retry a 429, Bearer header with a pasted prefix stripped, blank kept",
+      "apiKey": "Bearer st_live_conformance",
+      "rateLimit": true,
+      "request": {
+        "sourceLang": "en",
+        "targetLang": "de-CH",
+        "politeness": "more",
+        "segments": [
+          {
+            "key": "title",
+            "text": "Hello & welcome",
+            "html": false
+          },
+          {
+            "key": "body",
+            "text": "<p>Our <b>new</b> shop opens on <a href=\"https://www.supertext.com\">Monday</a>.</p>",
+            "html": true
+          },
+          {
+            "key": "lines",
+            "text": "Line 1\nLine 2",
+            "html": false
+          },
+          {
+            "key": "blank",
+            "text": "  ",
+            "html": false
+          }
+        ]
+      },
+      "expected": {
+        "translations": {
+          "title": "[de-CH] Hello & welcome",
+          "body": "<p>[de-CH] Our <b>new</b> shop opens on <a href=\"https://www.supertext.com\">Monday</a>.</p>",
+          "lines": "[de-CH] Line 1\nLine 2",
+          "blank": "  "
+        }
+      },
+      "expectedStats": {
+        "textRequests": 2,
+        "rateLimited": 1,
+        "submitted": 0,
+        "lastAuthorization": "Bearer st_live_conformance"
+      },
+      "expectedText": {
+        "source_lang": "en",
+        "target_lang": "de-CH",
+        "politeness": "more",
+        "tag_handling": "html",
+        "count": 1
+      }
+    },
+    {
+      "name": "a segment over maxCharacters goes through an HTML file, which is deleted",
+      "apiKey": "st_live_conformance",
+      "rateLimit": false,
+      "request": {
+        "targetLang": "fr-CH",
+        "maxCharacters": 10,
+        "segments": [
+          {
+            "key": "short",
+            "text": "Hi",
+            "html": false
+          },
+          {
+            "key": "long",
+            "text": "A longer text & more",
+            "html": false
+          }
+        ]
+      },
+      "expected": {
+        "translations": {
+          "short": "[fr-CH] Hi",
+          "long": "[fr-CH] A longer text & more"
+        }
+      },
+      "expectedStats": {
+        "textRequests": 1,
+        "submitted": 1,
+        "downloads": 1,
+        "deleted": 1
+      },
+      "expectedUpload": {
+        "target_lang": "fr-CH",
+        "source_lang": null,
+        "content_type": "text/html"
+      }
+    },
+    {
+      "name": "a rejected key",
+      "apiKey": "invalid",
+      "rateLimit": false,
+      "request": {
+        "targetLang": "de-CH",
+        "segments": [
+          {
+            "key": "a",
+            "text": "Hello",
+            "html": false
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "code": "authentication_failure",
+          "status": 401
+        }
+      }
+    },
+    {
+      "name": "no credit left",
+      "apiKey": "no-credit",
+      "rateLimit": false,
+      "request": {
+        "targetLang": "de-CH",
+        "segments": [
+          {
+            "key": "a",
+            "text": "Hello",
+            "html": false
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "code": "insufficient_credit",
+          "status": 402
+        }
+      }
+    },
+    {
+      "name": "a code Supertext doesn't offer is sent as given and rejected",
+      "apiKey": "st_live_conformance",
+      "rateLimit": false,
+      "request": {
+        "targetLang": "de",
+        "segments": [
+          {
+            "key": "a",
+            "text": "Hello",
+            "html": false
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "code": "invalid_request",
+          "status": 422
+        }
+      }
+    },
+    {
+      "name": "a failed file translation",
+      "apiKey": "st_live_conformance",
+      "rateLimit": false,
+      "request": {
+        "targetLang": "de-CH",
+        "maxCharacters": 5,
+        "segments": [
+          {
+            "key": "a",
+            "text": "STAND-IN:error",
+            "html": false
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "code": "translation_error",
+          "status": null
+        }
+      },
+      "expectedStats": {
+        "submitted": 1,
+        "deleted": 1
+      }
+    },
+    {
+      "name": "only blank texts: nothing is sent",
+      "apiKey": "st_live_conformance",
+      "rateLimit": false,
+      "request": {
+        "targetLang": "de-CH",
+        "segments": [
+          {
+            "key": "a",
+            "text": "",
+            "html": false
+          },
+          {
+            "key": "b",
+            "text": " \n",
+            "html": true
+          }
+        ]
+      },
+      "expected": {
+        "translations": {
+          "a": "",
+          "b": " \n"
+        }
+      },
+      "expectedStats": {
+        "textRequests": 0,
+        "submitted": 0
+      }
+    }
+  ]
+}

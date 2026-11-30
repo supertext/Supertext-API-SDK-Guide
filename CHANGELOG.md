@@ -4,9 +4,21 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+## 0.8.0 — 2026-11-30
+
 ### Added
 
+- **API v2: Supertext's platform API** (`https://api-platform.supertext.com/v1/`, workspace keys sent as `Authorization: Bearer st_live_…`) in a `v2` namespace next to `v1` in all six SDKs (TypeScript `supertext-sdk/v2`, PHP `Supertext\Sdk\V2`, Python `supertext.v2`, .NET `Supertext.Sdk.V2`, Java and Kotlin `com.supertext.sdk.v2`), with vectors in `spec/v2/` (`auth-header`, `errors`, `batching`, `webhooks`, `api-key-check`, `conformance`, and Supertext's `openapi.json`), a stand-in (`stand-in/stand-in-v2.mjs`) and conformance programs (`node stand-in/conformance.mjs --v2 -- <program>`, in CI for every SDK). `translateTexts` takes the same keyed segments as v1 and sends them as direct text requests (up to 10,000 characters each; HTML segments with `tag_handling: html`; a longer segment through the file endpoint, blanks unchanged). Also: `translateText`/`quoteText`, AI translation of any supported document (`translateFile`, `translateHtml`, the single steps, `quoteFile`; glossary, OCR), language detection, human review (`orderFusedText`/`orderFusedFile` with status, result and quotes; idempotency key for text orders), `getAccount`, `getFeatures`, `validateApiKey`, `checkApiKey` (the v1 `ApiKeyCheck`, on `GET account`), webhooks (create, list, get, update, delete, test) and `verifyWebhook` / `Webhooks.verify` (Standard Webhooks signatures, 5-minute tolerance, `invalid_webhook`). One error type with the v2 codes (`insufficient_credit`, `invalid_request`, `conflict`, …) and Supertext's problem fields (`detail`, `apiErrorCode`, `errorId`, `reason`). v1 is unchanged. Integration guide → *API v2*, API reference → *API v2*. The *Live API v2* workflow checks the TypeScript v2 client against the live API weekly (secret `SUPERTEXT_API_KEY_V2`).
+
 - **Publishing to npm and Maven Central** in `release.yml` (jobs *Publish to npm* and *Publish to Maven Central*, a `release` profile in the Java and Kotlin poms), and *Run workflow* with a version publishes an existing release to the registries that don't have it yet. They start working once the accounts and secrets are set up (`docs/DEVELOPER.md` → *Releasing*).
+
+### Changed
+
+- Java: `Transport.Response` keeps the body as bytes (new constructor `Response(int, Map, byte[])` and `getBodyBytes()`; `getBody()` still decodes UTF-8), so binary documents download intact; `JdkHttpTransport` reads bytes. `HtmlDocument.content(Segment)` is public. Kotlin: `HttpResponseData` gets `bodyBytes` and `HttpResponseData.ofBytes(status, headers, bytes)` for the same reason. Existing transports keep working.
+
+### Fixed
+
+- TypeScript: trimming and tag removal in v1 (`Retry-After`, error details, translated segments) no longer use regular expressions that CodeQL flags as polynomial or as incomplete sanitization; they share v2's linear helpers (`src/text.ts`). Same results.
 
 ## 0.7.0 — 2026-11-26
 

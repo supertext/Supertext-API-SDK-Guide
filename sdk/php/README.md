@@ -16,7 +16,7 @@ You need an API key. No Supertext account yet? Create one at https://www.superte
 
 ## Quick start
 
-Everything that talks to the API is in the namespace of its API version, `Supertext\Sdk\V1` (a later API version gets `Supertext\Sdk\V2` next to it, so integrations can move at their own pace). Only the HTTP transport (`Supertext\Sdk\Http`) and `Supertext\Sdk\Supertext::SDK_VERSION` are version-neutral.
+Everything that talks to the API is in the namespace of its API version, `Supertext\Sdk\V1` (API v2 is in `Supertext\Sdk\V2` next to it, see [API v2](#api-v2), so integrations can move at their own pace). Only the HTTP transport (`Supertext\Sdk\Http`) and `Supertext\Sdk\Supertext::SDK_VERSION` are version-neutral.
 
 ```php
 use Supertext\Sdk\V1\Client;
@@ -180,6 +180,32 @@ Every Supertext plugin checks its API key automatically (test vectors: `spec/api
 `Protocol::apiKeyFingerprint($key)` (`Supertext\Sdk\V1\Protocol`, next to `authHeader()` and `retryDelayMs()`) is the SHA-256 of the key as it is sent (prefix stripped), `''` for a blank key. It is kept locally to notice a changed key and is never sent.
 
 Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/Commando-Center-Supertext-Translation/tree/main/plugin-health), not this SDK. Its key checker is `fn ($key) => (new Client($key))->checkApiKey()` with `Protocol::apiKeyFingerprint` as the fingerprint, and its `sdkVersion` is `Supertext\Sdk\Supertext::SDK_VERSION`.
+
+## API v2
+
+Supertext's platform API (`https://api-platform.supertext.com/v1/`, `Authorization: Bearer st_live_…`) is in `Supertext\Sdk\V2`, next to v1. `translateTexts()` takes the same segments and returns the same keys; texts go in direct requests of up to 10,000 characters (HTML segments with `tag_handling` html), a longer segment through the file endpoint. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role); API v2 takes the workspace keys (`st_live_…`) described in [Supertext's v2 documentation](https://www.supertext.com/en/neo/documentation/api).
+
+```php
+use Supertext\Sdk\V1\Politeness;
+use Supertext\Sdk\V1\Segment;
+use Supertext\Sdk\V2\Client;
+use Supertext\Sdk\V2\Webhooks;
+
+$client = new Client((string) getenv('SUPERTEXT_API_KEY'));
+$german = $client->translateTexts(
+    ['title' => 'Hello & welcome', 'body' => Segment::html('<p>Our <b>new</b> shop opens on Monday.</p>')],
+    'de-CH',
+    sourceLang: 'en',
+    politeness: Politeness::MORE,
+    glossary: ['shop' => 'Laden'],
+);
+$docx = $client->translateFile(file_get_contents('offer.docx'), 'offer.docx', 'fr-CH'); // ->content, ->filename
+
+// In your webhook endpoint: the raw body, before parsing it
+$event = Webhooks::verify((string) getenv('SUPERTEXT_WEBHOOK_SECRET'), getallheaders(), file_get_contents('php://input'));
+```
+
+What else is there: `translateText` (one request, with the detected source language and enforced glossary terms) and `quoteText`; documents with `translateFile` (upload, wait, download, always delete) or the single steps `submitFile`, `getFileStatus`, `waitForFile`, `downloadFile` (`null` while not ready), `deleteFile`, and `quoteFile`; `detectLanguage`, `detectFileLanguage` and their quotes; human review with `quoteFusedText`/`orderFusedText`, `getFusedTextStatus`, `getFusedText` (and the same for files: `orderFusedFile`, `getFusedFileStatus`, `downloadFusedFile`); `getAccount`, `getFeatures`, `validateApiKey`, `checkApiKey` (same `ApiKeyCheck` as v1, on `GET account`); webhooks (`createWebhook`, whose secret is returned only once, `listWebhooks`, `getWebhook`, `updateWebhook`, `deleteWebhook`, `testWebhook`). Errors are one type with the codes of `spec/v2/errors.json` (`insufficient_credit`, `invalid_request`, `authentication_failure`, …) and Supertext's `detail`, `apiErrorCode`, `errorId` and `reason`. More: [integration guide → API v2](../../docs/integration-guide.md#16-api-v2-the-supertext-platform-api).
 
 ## Translation files
 

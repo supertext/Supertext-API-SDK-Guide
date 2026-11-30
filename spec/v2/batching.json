@@ -1,0 +1,186 @@
+{
+  "description": "How the v2 translateTexts splits segments into requests. A segment whose text is empty or only ASCII whitespace (space, tab, CR, LF, FF) is not sent and comes back unchanged. The others go to POST translate/ai/text, plain texts with tag_handling `none` and HTML with `html`, never mixed in one request: first the plain-text requests, then the HTML requests, segments in input order within each. A request takes segments while the sum of their lengths (Unicode code points) stays at or below maxCharacters (default 10000, the API's limit per request); then the next one starts. A segment longer than maxCharacters on its own can't go through the text endpoint: those segments are packed into HTML documents with the v1 rules (../batching.json, at most 900000 characters per document) and translated as files (POST translate/ai/file), after the text requests. Requests run one after the other.",
+  "defaultMaxCharacters": 10000,
+  "cases": [
+    {
+      "name": "plain and HTML go into separate requests",
+      "maxCharacters": 100,
+      "segments": [
+        {
+          "key": "a",
+          "text": "Hello",
+          "html": false
+        },
+        {
+          "key": "b",
+          "text": "<p>World</p>",
+          "html": true
+        },
+        {
+          "key": "c",
+          "text": "Again",
+          "html": false
+        }
+      ],
+      "batches": [
+        {
+          "kind": "text",
+          "keys": [
+            "a",
+            "c"
+          ]
+        },
+        {
+          "kind": "html",
+          "keys": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "split at the limit; exactly the limit still fits",
+      "maxCharacters": 10,
+      "segments": [
+        {
+          "key": "a",
+          "text": "12345",
+          "html": false
+        },
+        {
+          "key": "b",
+          "text": "12345",
+          "html": false
+        },
+        {
+          "key": "c",
+          "text": "1",
+          "html": false
+        }
+      ],
+      "batches": [
+        {
+          "kind": "text",
+          "keys": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "kind": "text",
+          "keys": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "blank segments are not sent",
+      "maxCharacters": 100,
+      "segments": [
+        {
+          "key": "a",
+          "text": "",
+          "html": false
+        },
+        {
+          "key": "b",
+          "text": " \t\r\n\f",
+          "html": true
+        },
+        {
+          "key": "c",
+          "text": "x",
+          "html": false
+        }
+      ],
+      "batches": [
+        {
+          "kind": "text",
+          "keys": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "code points, not UTF-16 units",
+      "maxCharacters": 4,
+      "segments": [
+        {
+          "key": "a",
+          "text": "😀😀",
+          "html": false
+        },
+        {
+          "key": "b",
+          "text": "😀😀",
+          "html": false
+        }
+      ],
+      "batches": [
+        {
+          "kind": "text",
+          "keys": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a segment over the limit goes into a file, after the text requests",
+      "maxCharacters": 5,
+      "segments": [
+        {
+          "key": "big",
+          "text": "123456",
+          "html": false
+        },
+        {
+          "key": "a",
+          "text": "abc",
+          "html": false
+        },
+        {
+          "key": "bightml",
+          "text": "<p>12345</p>",
+          "html": true
+        },
+        {
+          "key": "h",
+          "text": "<b>1</b>",
+          "html": true
+        }
+      ],
+      "batches": [
+        {
+          "kind": "text",
+          "keys": [
+            "a"
+          ]
+        },
+        {
+          "kind": "file",
+          "keys": [
+            "big",
+            "bightml",
+            "h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nothing to send",
+      "maxCharacters": 100,
+      "segments": [
+        {
+          "key": "a",
+          "text": "  ",
+          "html": false
+        }
+      ],
+      "batches": []
+    }
+  ]
+}

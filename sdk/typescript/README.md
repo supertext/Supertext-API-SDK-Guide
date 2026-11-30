@@ -17,7 +17,7 @@ You need an API key. No Supertext account yet? Create one at https://www.superte
 
 ## Quick start
 
-Everything that talks to the API is in the `v1` namespace, so a later API version can sit next to it: `import { SupertextClient } from 'supertext-sdk/v1'`, or `import { v1 } from 'supertext-sdk'` and `new v1.SupertextClient(…)`. `SDK_VERSION` is exported from both.
+Everything that talks to the API v1 is in the `v1` namespace (API v2 is in `v2`, see [API v2](#api-v2)): `import { SupertextClient } from 'supertext-sdk/v1'`, or `import { v1 } from 'supertext-sdk'` and `new v1.SupertextClient(…)`. `SDK_VERSION` is exported from both.
 
 Translate texts and HTML fragments, keyed by your own ids:
 
@@ -161,6 +161,27 @@ try {
 The client builds the multipart upload itself instead of using `FormData`: the API answers HTTP 415 unless the file part's Content-Type is exactly `text/html`, and some runtimes (Bun) add a charset to it.
 
 Also exported: `authHeader()`, `retryDelayMs()`, `HtmlDocument.build()/parse()` (the document format), `planBatches()`, `errorForStatus()`, `errorForFileStatus()`.
+
+## API v2
+
+Supertext's platform API (`https://api-platform.supertext.com/v1/`, `Authorization: Bearer st_live_…`) is in `supertext-sdk/v2` (or `import { v2 } from 'supertext-sdk'`), next to v1. `translateTexts` takes the same segments and returns the same keys; texts go in direct requests of up to 10,000 characters (HTML segments with `tagHandling: 'html'`), a longer segment through the file endpoint. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role); API v2 takes the workspace keys (`st_live_…`) described in [Supertext's v2 documentation](https://www.supertext.com/en/neo/documentation/api).
+
+```ts
+import { SupertextClient, SupertextError, verifyWebhook } from 'supertext-sdk/v2'
+
+const client = new SupertextClient(process.env.SUPERTEXT_API_KEY ?? '')
+const german = await client.translateTexts(
+  { title: 'Hello & welcome', body: { text: '<p>Our <b>new</b> shop opens on Monday.</p>', html: true } },
+  'de-CH',
+  { sourceLang: 'en', politeness: 'more', glossary: { shop: 'Laden' } },
+)
+const docx = await client.translateFile(await readFile('offer.docx'), 'offer.docx', 'fr-CH') // { content, filename }
+
+// In your webhook endpoint: the raw body, before parsing it
+const event = await verifyWebhook(process.env.SUPERTEXT_WEBHOOK_SECRET ?? '', request.headers, rawBody)
+```
+
+What else is there: `translateText` (one request, with the detected source language and enforced glossary terms) and `quoteText`; documents with `translateFile` (upload, wait, download, always delete) or the single steps `submitFile`, `getFileStatus`, `waitForFile`, `downloadFile` (`null` while not ready), `deleteFile`, and `quoteFile`; `detectLanguage`, `detectFileLanguage` and their quotes; human review with `quoteFusedText`/`orderFusedText`, `getFusedTextStatus`, `getFusedText` (and the same for files: `orderFusedFile`, `getFusedFileStatus`, `downloadFusedFile`); `getAccount`, `getFeatures`, `validateApiKey`, `checkApiKey` (same `ApiKeyCheck` as v1, on `GET account`); webhooks (`createWebhook`, whose secret is returned only once, `listWebhooks`, `getWebhook`, `updateWebhook`, `deleteWebhook`, `testWebhook`). Errors are one type with the codes of `spec/v2/errors.json` (`insufficient_credit`, `invalid_request`, `authentication_failure`, …) and Supertext's `detail`, `apiErrorCode`, `errorId` and `reason`. More: [integration guide → API v2](../../docs/integration-guide.md#16-api-v2-the-supertext-platform-api).
 
 ## Translation files
 
