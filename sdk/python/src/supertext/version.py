@@ -2,4 +2,4 @@
 
 from typing import Final
 
-SDK_VERSION: Final = "0.7.0"
+SDK_VERSION: Final = "0.8.0"
