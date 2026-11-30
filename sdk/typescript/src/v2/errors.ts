@@ -1,4 +1,4 @@
-import { trimAscii } from './text.js'
+import { trimAscii, withoutTags } from './text.js'
 
 /**
  * Errors of the v2 client. Every failure is a `SupertextError` with a stable
@@ -89,21 +89,6 @@ export class SupertextError extends Error {
 
 const str = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 const cut = (text: string): string | undefined => trimAscii(text).slice(0, 200) || undefined
-
-/** The text without complete `<…>` tags (linear, no regular expression); an unclosed `<` stays. */
-function withoutTags(text: string): string {
-  let out = ''
-  let i = 0
-  while (i < text.length) {
-    const open = text.indexOf('<', i)
-    if (open === -1) return out + text.slice(i)
-    const close = text.indexOf('>', open + 1)
-    if (close === -1) return out + text.slice(i)
-    out += text.slice(i, open)
-    i = close + 1
-  }
-  return out
-}
 
 /** Maps a non-2xx answer (problem+json) to a `SupertextError` (spec/v2/errors.json). */
 export function errorForStatus(status: number, body: string): SupertextError {

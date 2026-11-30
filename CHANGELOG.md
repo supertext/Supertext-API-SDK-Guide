@@ -16,6 +16,10 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 - Java: `Transport.Response` keeps the body as bytes (new constructor `Response(int, Map, byte[])` and `getBodyBytes()`; `getBody()` still decodes UTF-8), so binary documents download intact; `JdkHttpTransport` reads bytes. `HtmlDocument.content(Segment)` is public. Kotlin: `HttpResponseData` gets `bodyBytes` and `HttpResponseData.ofBytes(status, headers, bytes)` for the same reason. Existing transports keep working.
 
+### Fixed
+
+- TypeScript: trimming and tag removal in v1 (`Retry-After`, error details, translated segments) no longer use regular expressions that CodeQL flags as polynomial or as incomplete sanitization; they share v2's linear helpers (`src/text.ts`). Same results.
+
 ## 0.7.0 — 2026-11-26
 
 ### Added
