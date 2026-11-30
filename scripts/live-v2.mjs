@@ -33,7 +33,7 @@ await check('checkApiKey', async () => {
 await check('getAccount', async () => {
   const a = await client.getAccount()
   expect(a.workspaceId !== '', 'no workspace id')
-  return `key prefix ${a.apiKeyPrefix}`
+  return `key prefix ${a.apiKeyPrefix ? "present" : "missing"}`
 })
 await check('getFeatures', async () => {
   const f = await client.getFeatures({ sourceLang: 'en', targetLang: 'de-CH' })
