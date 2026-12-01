@@ -264,6 +264,60 @@ public class V2Tests
     }
 
     [Fact]
+    public void WebhookEventTypeConstants()
+    {
+        var spec = Spec.Load("v2/webhooks.json");
+        static string Snake(string name) => string.Concat(name.Select((ch, i) => i > 0 && char.IsUpper(ch) ? "_" + ch : char.ToUpperInvariant(ch).ToString()));
+        var constants = typeof(V2.WebhookEventTypes).GetFields().ToDictionary(f => Snake(f.Name), f => (string)f.GetRawConstantValue()!);
+        Assert.Equal(spec.GetProperty("testEventType").GetProperty("WEBHOOK_TEST").GetString(), constants["WEBHOOK_TEST"]);
+        constants.Remove("WEBHOOK_TEST");
+        var expected = spec.GetProperty("eventTypes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        Assert.Equal(expected.OrderBy(p => p.Key), constants.OrderBy(p => p.Key));
+    }
+
+    [Fact]
+    public async Task FusedFile()
+    {
+        var page = Encoding.UTF8.GetBytes("<html><body><p data-st-id=\"1\">Hello</p></body></html>");
+        var api = new Scripted(
+            Js("""{"translation_id":"ff-1","briefing_applied":false,"service_label":"Verification"}""", 202),
+            Js("""{"status":"in_progress","estimated_duration_left_in_seconds":0}"""),
+            Js("""{"status":"failed","error":"The document held no text."}"""),
+            Js("""{"status":"in_progress"}""", 202),
+            _ =>
+            {
+                var r = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html><body><p data-st-id=\"1\">Hallo</p></body></html>", Encoding.UTF8, "text/html") };
+                r.Content.Headers.TryAddWithoutValidation("Content-Disposition", "attachment; filename*=UTF-8''seite-de.html");
+                return r;
+            },
+            Js("""{"prices":{"chf":40},"estimated_duration_in_seconds":14400,"word_count":120,"character_count":700,"briefing_applied":true,"service_label":"Optimisation"}"""));
+        var c = Client(api);
+        Assert.Equal(new V2.FusedOrder("ff-1", false, "Verification", null), await c.OrderFusedFileAsync(page, "page.html", "en", "de-CH", Politeness.More, useOcr: false));
+        Assert.Equal(Base + "translate/fused/file", api.Requests[0].Url);
+        foreach (var part in new[] { "name=\"source_lang\"\r\n\r\nen", "name=\"target_lang\"\r\n\r\nde-CH", "name=\"politeness\"\r\n\r\nmore", "name=\"use_ocr\"\r\n\r\nfalse", "filename=\"page.html\"\r\nContent-Type: text/html" })
+        {
+            Assert.Contains(part, api.Requests[0].Body, StringComparison.Ordinal);
+        }
+        Assert.DoesNotContain("name=\"briefing\"", api.Requests[0].Body, StringComparison.Ordinal);
+        Assert.Equal(new V2.FusedStatus("in_progress", null, 0, null), await c.GetFusedFileStatusAsync("ff-1"));
+        Assert.Equal(Base + "translate/fused/file/ff-1/status", api.Requests[1].Url);
+        var failed = await c.GetFusedFileStatusAsync("ff-1");
+        Assert.Equal(("failed", "The document held no text."), (failed.Status, failed.Error));
+        Assert.Null(await c.DownloadFusedFileAsync("ff-1"));
+        var file = await c.DownloadFusedFileAsync("ff-1");
+        Assert.Equal(Base + "translate/fused/file/ff-1/translation", api.Requests[4].Url);
+        Assert.NotNull(file);
+        Assert.Equal("seite-de.html", file.FileName);
+        Assert.Contains("Hallo", Encoding.UTF8.GetString(file.Content), StringComparison.Ordinal);
+        var q = await c.QuoteFusedFileAsync(page, "page.html", "en", "de-CH", briefing: "Formal, for customers");
+        Assert.Equal((40.0, 14400, 120, 700, true), (q.Prices["chf"], q.EstimatedDurationSeconds, q.WordCount, q.CharacterCount, q.BriefingApplied));
+        Assert.Equal(Base + "translate/fused/file/quote", api.Requests[5].Url);
+        Assert.Contains("name=\"briefing\"\r\n\r\nFormal, for customers", api.Requests[5].Body, StringComparison.Ordinal);
+        Assert.Equal("unsupported_language", (await Assert.ThrowsAsync<V2.SupertextException>(() => c.OrderFusedFileAsync([1], "a.html", "", "de-CH"))).Code);
+        Assert.Equal(6, api.Requests.Count);
+    }
+
+    [Fact]
     public async Task WebhookCrud()
     {
         const string hook = """{"id":"h1","url":"https://cms.example/hook","event_types":["translation.ai_file.completed"],"description":null,"status":"active","disabled_reason":null,"created_at":"2026","last_delivery_at":null,"last_failure_at":null,"last_failure_reason":null,"consecutive_failures":0""";

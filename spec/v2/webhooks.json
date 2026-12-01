@@ -1,6 +1,23 @@
 {
-  "description": "Verifying a webhook request (Standard Webhooks). Input: the secret from the create response (`whsec_` + base64; the prefix is optional), the request headers (names in any case), the raw body as received (a string; sign over its UTF-8 bytes) and the current Unix time. The signed content is `{webhook-id}.{webhook-timestamp}.{body}`; the expected signature is the base64 HMAC-SHA256 of it, keyed with the base64-decoded secret. `webhook-signature` holds one or more space-separated `<version>,<signature>` entries: valid when a `v1` entry equals the expected signature (compare in constant time). The timestamp must be an integer within 300 seconds of now, either way. Then the body must be a JSON object with string `type` and `timestamp`; `data` is its `data` object (an empty object when absent or not an object). The result is the event: `id` (the webhook-id header, for de-duplication: delivery is at least once), `type`, `timestamp`, `data`. Any failure throws `invalid_webhook` (no detail that echoes the secret or the signature).",
+  "description": "Verifying a webhook request (Standard Webhooks). Input: the secret from the create response (`whsec_` + base64; the prefix is optional), the request headers (names in any case), the raw body as received (a string; sign over its UTF-8 bytes) and the current Unix time. The signed content is `{webhook-id}.{webhook-timestamp}.{body}`; the expected signature is the base64 HMAC-SHA256 of it, keyed with the base64-decoded secret. `webhook-signature` holds one or more space-separated `<version>,<signature>` entries: valid when a `v1` entry equals the expected signature (compare in constant time). The timestamp must be an integer within 300 seconds of now, either way. Then the body must be a JSON object with string `type` and `timestamp`; `data` is its `data` object (an empty object when absent or not an object). The result is the event: `id` (the webhook-id header, for de-duplication: delivery is at least once), `type`, `timestamp`, `data`. Any failure throws `invalid_webhook` (no detail that echoes the secret or the signature). `eventTypes` lists the event types a webhook can subscribe to (Supertext's Webhooks section, December 2026); every SDK has a constant for each, and for `webhook.test` (sent by the test endpoint, not subscribable).",
   "toleranceSeconds": 300,
+  "eventTypes": {
+    "AI_FILE_COMPLETED": "translation.ai_file.completed",
+    "AI_FILE_FAILED": "translation.ai_file.failed",
+    "FUSED_TEXT_COMPLETED": "translation.fused_text.completed",
+    "FUSED_FILE_COMPLETED": "translation.fused_file.completed",
+    "FUSED_FILE_FAILED": "translation.fused_file.failed",
+    "WALLET_LOW_BALANCE": "wallet.low_balance",
+    "WALLET_TOPPED_UP": "wallet.topped_up",
+    "INVOICE_ISSUED": "invoice.issued",
+    "SUBSCRIPTION_PAYMENT_FAILED": "subscription.payment_failed",
+    "SUBSCRIPTION_PAYMENT_RECOVERED": "subscription.payment_recovered",
+    "API_KEY_EXPIRING": "api_key.expiring",
+    "API_KEY_REVOKED": "api_key.revoked"
+  },
+  "testEventType": {
+    "WEBHOOK_TEST": "webhook.test"
+  },
   "cases": [
     {
       "name": "valid",
@@ -18,6 +35,45 @@
         "timestamp": "2026-10-28T13:05:12Z",
         "data": {
           "file_id": "b0f3a1d84c6e4a7f9c2e5d1b8a7f6e30"
+        }
+      }
+    },
+    {
+      "name": "fused file completed (human review delivered)",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "8a1d5c3e-2f7b-4e90-b6a4-1c9e7d3f5a28",
+        "webhook-timestamp": "1764590400",
+        "webhook-signature": "v1,rZVCMBRaA50jfB1S9+GMptXyrV9/RZDxer9c/+fiORY="
+      },
+      "body": "{\"type\":\"translation.fused_file.completed\",\"timestamp\":\"2026-12-01T12:00:00Z\",\"data\":{\"translation_id\":\"7d3f9a12-4b6c-4e8d-a1f2-3c5b7d9e0f14\"}}",
+      "now": 1764590405,
+      "event": {
+        "id": "8a1d5c3e-2f7b-4e90-b6a4-1c9e7d3f5a28",
+        "type": "translation.fused_file.completed",
+        "timestamp": "2026-12-01T12:00:00Z",
+        "data": {
+          "translation_id": "7d3f9a12-4b6c-4e8d-a1f2-3c5b7d9e0f14"
+        }
+      }
+    },
+    {
+      "name": "fused file failed",
+      "secret": "whsec_c3VwZXJ0ZXh0LWNvbmZvcm1hbmNlLXdlYmhvb2stc2VjcmV0ISE=",
+      "headers": {
+        "webhook-id": "c2e9a7b1-6d4f-4a38-9e52-7f1b3d8c6a90",
+        "webhook-timestamp": "1764594000",
+        "webhook-signature": "v1,wBpjhl+rr/IO4o9G0vZFYlYJGNwhORdXEcF5uEpFg80="
+      },
+      "body": "{\"type\":\"translation.fused_file.failed\",\"timestamp\":\"2026-12-01T13:00:00Z\",\"data\":{\"translation_id\":\"7d3f9a12-4b6c-4e8d-a1f2-3c5b7d9e0f14\",\"error\":\"The document could not be translated.\"}}",
+      "now": 1764594005,
+      "event": {
+        "id": "c2e9a7b1-6d4f-4a38-9e52-7f1b3d8c6a90",
+        "type": "translation.fused_file.failed",
+        "timestamp": "2026-12-01T13:00:00Z",
+        "data": {
+          "translation_id": "7d3f9a12-4b6c-4e8d-a1f2-3c5b7d9e0f14",
+          "error": "The document could not be translated."
         }
       }
     },

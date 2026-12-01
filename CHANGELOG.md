@@ -4,6 +4,17 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+## 0.8.1 — 2026-12-01
+
+### Added
+
+- API v2: `WebhookEventTypes` in all six SDKs, the names of the event types a webhook can subscribe to (`FUSED_FILE_COMPLETED` = `translation.fused_file.completed`, …; .NET `FusedFileCompleted`), and `webhook.test`. Listed in `spec/v2/webhooks.json` → `eventTypes`, which every SDK's tests compare with its constants; two new signature cases with `translation.fused_file.completed` and `.failed`.
+- Tests for human review of documents in all six SDKs (`orderFusedFile` with an HTML page, `getFusedFileStatus` with a failure, `downloadFusedFile` before and after delivery, `quoteFusedFile` with a briefing).
+
+### Changed
+
+- Docs: a reviewed document comes back in its own format (HTML as HTML, a PDF as DOCX); the integration guide describes ordering a review of a whole CMS page as one HTML file.
+
 ## 0.8.0 — 2026-11-30
 
 ### Added

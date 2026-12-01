@@ -4,6 +4,33 @@ import { SupertextError } from './errors.js'
 export const WEBHOOK_TOLERANCE_SECONDS = 300
 
 /** A verified webhook event. `id` is the `webhook-id` header: de-duplicate on it (delivery is at least once). */
+/**
+ * The event types a webhook can subscribe to (`eventTypes` of `createWebhook` / `updateWebhook`),
+ * as in Supertext's Webhooks section. There is no wildcard: list each one you handle.
+ */
+export const WebhookEventTypes = {
+  /** An AI file translation finished. `data`: `{ file_id }`. */
+  AI_FILE_COMPLETED: 'translation.ai_file.completed',
+  /** An AI file translation failed. `data`: `{ file_id, error }`. */
+  AI_FILE_FAILED: 'translation.ai_file.failed',
+  /** A human-reviewed text (`orderFusedText`) was delivered. `data`: `{ translation_id }`. */
+  FUSED_TEXT_COMPLETED: 'translation.fused_text.completed',
+  /** A human-reviewed document (`orderFusedFile`) was delivered. `data`: `{ translation_id }`. */
+  FUSED_FILE_COMPLETED: 'translation.fused_file.completed',
+  /** A human-reviewed document failed. `data`: `{ translation_id, error }` (generic: ask `getFusedFileStatus`). */
+  FUSED_FILE_FAILED: 'translation.fused_file.failed',
+  WALLET_LOW_BALANCE: 'wallet.low_balance',
+  WALLET_TOPPED_UP: 'wallet.topped_up',
+  INVOICE_ISSUED: 'invoice.issued',
+  SUBSCRIPTION_PAYMENT_FAILED: 'subscription.payment_failed',
+  SUBSCRIPTION_PAYMENT_RECOVERED: 'subscription.payment_recovered',
+  API_KEY_EXPIRING: 'api_key.expiring',
+  API_KEY_REVOKED: 'api_key.revoked',
+} as const
+
+/** What `testWebhook` sends. Not subscribable. */
+export const WEBHOOK_TEST_EVENT_TYPE = 'webhook.test'
+
 export interface WebhookEvent {
   id: string
   type: string

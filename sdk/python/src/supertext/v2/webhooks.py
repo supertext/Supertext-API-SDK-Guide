@@ -18,6 +18,33 @@ from .errors import ErrorCode, SupertextError
 WEBHOOK_TOLERANCE_SECONDS: Final = 300
 """How far a webhook's timestamp may be from now, either way."""
 
+
+class WebhookEventTypes:
+    """The event types a webhook can subscribe to (``event_types`` of ``create_webhook`` /
+    ``update_webhook``), as in Supertext's Webhooks section. There is no wildcard: list each one."""
+
+    AI_FILE_COMPLETED: Final = "translation.ai_file.completed"
+    """An AI file translation finished. ``data``: ``file_id``."""
+    AI_FILE_FAILED: Final = "translation.ai_file.failed"
+    """An AI file translation failed. ``data``: ``file_id``, ``error``."""
+    FUSED_TEXT_COMPLETED: Final = "translation.fused_text.completed"
+    """A human-reviewed text (``order_fused_text``) was delivered. ``data``: ``translation_id``."""
+    FUSED_FILE_COMPLETED: Final = "translation.fused_file.completed"
+    """A human-reviewed document (``order_fused_file``) was delivered. ``data``: ``translation_id``."""
+    FUSED_FILE_FAILED: Final = "translation.fused_file.failed"
+    """A human-reviewed document failed. ``data``: ``translation_id``, ``error`` (generic: see the status)."""
+    WALLET_LOW_BALANCE: Final = "wallet.low_balance"
+    WALLET_TOPPED_UP: Final = "wallet.topped_up"
+    INVOICE_ISSUED: Final = "invoice.issued"
+    SUBSCRIPTION_PAYMENT_FAILED: Final = "subscription.payment_failed"
+    SUBSCRIPTION_PAYMENT_RECOVERED: Final = "subscription.payment_recovered"
+    API_KEY_EXPIRING: Final = "api_key.expiring"
+    API_KEY_REVOKED: Final = "api_key.revoked"
+
+
+WEBHOOK_TEST_EVENT_TYPE: Final = "webhook.test"
+"""What ``test_webhook`` sends. Not subscribable."""
+
 _BASE64 = re.compile(r"[A-Za-z0-9+/]*={0,2}")
 
 

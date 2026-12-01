@@ -431,7 +431,7 @@ public class SupertextClient @JvmOverloads constructor(
     public fun quoteFusedText(text: String, sourceLang: String, targetLang: String, politeness: Politeness = Politeness.DEFAULT, briefing: String? = null): FusedQuote =
         fusedQuote(json("POST", "translate/fused/text/quote", jsonBytes(fusedPayload(text, sourceLang, targetLang, politeness, briefing)), "application/json"))
 
-    /** Orders a reviewed translation of a document (PDFs come back as DOCX). */
+    /** Orders a reviewed translation of a document; it comes back in its own format (HTML as HTML), a PDF as DOCX. */
     @JvmOverloads
     public fun orderFusedFile(
         content: ByteArray,

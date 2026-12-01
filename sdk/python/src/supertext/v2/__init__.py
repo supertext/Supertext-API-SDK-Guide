@@ -42,12 +42,19 @@ from .client import (
     plan_requests,
 )
 from .errors import ErrorCode, SupertextError, error_for_response, error_for_status_value
-from .webhooks import WEBHOOK_TOLERANCE_SECONDS, WebhookEvent, verify_webhook
+from .webhooks import (
+    WEBHOOK_TEST_EVENT_TYPE,
+    WEBHOOK_TOLERANCE_SECONDS,
+    WebhookEvent,
+    WebhookEventTypes,
+    verify_webhook,
+)
 
 __all__ = [
     "DEFAULT_MAX_TEXT_CHARACTERS",
     "KEY_CHECK_TIMEOUT",
     "LIVE_BASE_URL",
+    "WEBHOOK_TEST_EVENT_TYPE",
     "WEBHOOK_TOLERANCE_SECONDS",
     "Account",
     "ApiKeyCheck",
@@ -76,6 +83,7 @@ __all__ = [
     "UrllibTransport",
     "Webhook",
     "WebhookEvent",
+    "WebhookEventTypes",
     "WebhookTestResult",
     "api_key_fingerprint",
     "auth_header",
