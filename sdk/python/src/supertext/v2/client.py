@@ -597,7 +597,7 @@ class SupertextClient:
         briefing: str | None = None,
         use_ocr: bool | None = None,
     ) -> FusedOrder:
-        """Orders a reviewed translation of a document (PDFs come back as DOCX)."""
+        """Orders a reviewed translation of a document; it comes back in its own format (HTML as HTML), a PDF as DOCX."""
         return _fused_order(
             self._json(
                 "POST",

@@ -434,7 +434,7 @@ public sealed partial class SupertextClient
         return ToFusedQuote(o.RootElement);
     }
 
-    /// <summary>Orders a reviewed translation of a document (PDFs come back as DOCX).</summary>
+    /// <summary>Orders a reviewed translation of a document; it comes back in its own format (HTML as HTML), a PDF as DOCX.</summary>
     public async Task<FusedOrder> OrderFusedFileAsync(byte[] content, string fileName, string sourceLang, string targetLang,
         Politeness politeness = Politeness.Default, string? briefing = null, bool? useOcr = null, CancellationToken cancellationToken = default)
     {

@@ -224,6 +224,79 @@ def test_failed_file_deletes() -> None:
     )
 
 
+def test_webhook_event_types() -> None:
+    s = spec("webhooks.json")
+    names = {k: v for k, v in vars(v2.WebhookEventTypes).items() if k.isupper()}
+    assert names == s["eventTypes"]
+    assert s["testEventType"]["WEBHOOK_TEST"] == v2.WEBHOOK_TEST_EVENT_TYPE
+
+
+def test_fused_file() -> None:
+    page = b'<html><body><p data-st-id="1">Hello</p></body></html>'
+    t = Script(
+        js({"translation_id": "ff-1", "briefing_applied": False, "service_label": "Verification"}, 202),
+        js({"status": "in_progress", "estimated_duration_left_in_seconds": 0}),
+        js({"status": "failed", "error": "The document held no text."}),
+        js({"status": "in_progress"}, 202),
+        HttpResponse(
+            200,
+            b'<html><body><p data-st-id="1">Hallo</p></body></html>',
+            {"content-type": "text/html", "content-disposition": "attachment; filename*=UTF-8''seite-de.html"},
+        ),
+        js(
+            {
+                "prices": {"chf": 40},
+                "estimated_duration_in_seconds": 14400,
+                "word_count": 120,
+                "character_count": 700,
+                "briefing_applied": True,
+                "service_label": "Optimisation",
+            }
+        ),
+    )
+    c = SupertextClient("k", transport=t)
+    order = c.order_fused_file(page, "page.html", "en", "de-CH", politeness="more", use_ocr=False)
+    assert order == v2.FusedOrder("ff-1", False, "Verification", None)
+    upload = t.requests[0].body or b""
+    assert t.requests[0].url.endswith("/translate/fused/file")
+    for part in (
+        b'name="source_lang"\r\n\r\nen',
+        b'name="target_lang"\r\n\r\nde-CH',
+        b'name="politeness"\r\n\r\nmore',
+        b'name="use_ocr"\r\n\r\nfalse',
+        b'filename="page.html"\r\nContent-Type: text/html',
+    ):
+        assert part in upload
+    assert b'name="briefing"' not in upload
+    assert c.get_fused_file_status("ff-1") == v2.FusedStatus("in_progress", None, 0, None)
+    assert t.requests[1].url.endswith("/translate/fused/file/ff-1/status")
+    failed = c.get_fused_file_status("ff-1")
+    assert (failed.status, failed.error) == ("failed", "The document held no text.")
+    assert c.download_fused_file("ff-1") is None
+    file = c.download_fused_file("ff-1")
+    assert t.requests[4].url.endswith("/translate/fused/file/ff-1/translation")
+    assert file is not None and file.filename == "seite-de.html" and b"Hallo" in file.content
+    q = c.quote_fused_file(page, "page.html", "en", "de-CH", briefing="Formal, for customers")
+    assert (q.prices, q.estimated_duration_seconds, q.word_count, q.character_count, q.briefing_applied) == (
+        {"chf": 40},
+        14400,
+        120,
+        700,
+        True,
+    )
+    assert t.requests[5].url.endswith("/translate/fused/file/quote")
+    assert b'name="briefing"\r\n\r\nFormal, for customers' in (t.requests[5].body or b"")
+
+
+def test_fused_file_needs_both_languages() -> None:
+    t = Script()
+    assert (
+        code_of(lambda: SupertextClient("k", transport=t).order_fused_file(b"x", "a.html", "", "de-CH"))
+        == "unsupported_language"
+    )
+    assert t.requests == []
+
+
 def test_not_ready_is_none() -> None:
     t = Script(
         js({"status": "in_progress"}, 202), js({"status": "in_progress"}, 202), js({"translated_text": "Geprüft"})

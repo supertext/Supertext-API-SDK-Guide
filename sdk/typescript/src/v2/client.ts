@@ -452,7 +452,7 @@ export class SupertextClient {
     return fusedQuote(await this.#json('POST', 'translate/fused/text/quote', jsonBody(fusedPayload(textToTranslate, sourceLang, targetLang, options))))
   }
 
-  /** Orders a reviewed translation of a document (PDFs come back as DOCX). */
+  /** Orders a reviewed translation of a document; it comes back in its own format (HTML as HTML), a PDF as DOCX. */
   async orderFusedFile(content: FileContent, filename: string, sourceLang: string, targetLang: string, options: FusedFileOptions = {}): Promise<FusedOrder> {
     return fusedOrder(await this.#json('POST', 'translate/fused/file', fusedForm(content, filename, sourceLang, targetLang, options)))
   }

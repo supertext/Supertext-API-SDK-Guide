@@ -213,6 +213,56 @@ class V2Test {
     }
 
     @Test
+    @Suppress("UNCHECKED_CAST")
+    fun webhookEventTypeConstants() {
+        val s = spec("webhooks.json")
+        val constants = WebhookEventTypes::class.java.declaredFields
+            .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+            .associate { it.name to it.get(null) as String }
+            .toMutableMap()
+        assertEquals((s["testEventType"] as Map<String, Any?>)["WEBHOOK_TEST"], constants.remove("WEBHOOK_TEST"))
+        assertEquals(s["eventTypes"], constants)
+    }
+
+    @Test
+    fun fusedFile() {
+        val page = "<html><body><p data-st-id=\"1\">Hello</p></body></html>".toByteArray()
+        val fake = FakeTransport()
+            .answer(202, """{"translation_id":"ff-1","briefing_applied":false,"service_label":"Verification"}""")
+            .answer(200, """{"status":"in_progress","estimated_duration_left_in_seconds":0}""")
+            .answer(200, """{"status":"failed","error":"The document held no text."}""")
+            .answer(202, """{"status":"in_progress"}""")
+            .answer(
+                200,
+                "<html><body><p data-st-id=\"1\">Hallo</p></body></html>",
+                mapOf("Content-Type" to "text/html", "Content-Disposition" to "attachment; filename*=UTF-8''seite-de.html"),
+            )
+            .answer(200, """{"prices":{"chf":40},"estimated_duration_in_seconds":14400,"word_count":120,"character_count":700,"briefing_applied":true,"service_label":"Optimisation"}""")
+        val c = client(fake, "k")
+        assertEquals(FusedOrder("ff-1", false, "Verification", null), c.orderFusedFile(page, "page.html", "en", "de-CH", Politeness.MORE, useOcr = false))
+        assertEquals(base + "translate/fused/file", fake.requests[0].uri.toString())
+        for (part in listOf("name=\"source_lang\"\r\n\r\nen", "name=\"target_lang\"\r\n\r\nde-CH", "name=\"politeness\"\r\n\r\nmore", "name=\"use_ocr\"\r\n\r\nfalse", "filename=\"page.html\"\r\nContent-Type: text/html")) {
+            assertTrue(fake.body(0).contains(part), part)
+        }
+        assertFalse(fake.body(0).contains("name=\"briefing\""))
+        assertEquals(FusedStatus("in_progress", null, 0, null), c.getFusedFileStatus("ff-1"))
+        assertEquals(base + "translate/fused/file/ff-1/status", fake.requests[1].uri.toString())
+        val failed = c.getFusedFileStatus("ff-1")
+        assertEquals(listOf("failed", "The document held no text."), listOf(failed.status, failed.error))
+        assertNull(c.downloadFusedFile("ff-1"))
+        val file = c.downloadFusedFile("ff-1")!!
+        assertEquals(base + "translate/fused/file/ff-1/translation", fake.requests[4].uri.toString())
+        assertEquals("seite-de.html", file.fileName)
+        assertTrue(String(file.content).contains("Hallo"))
+        val q = c.quoteFusedFile(page, "page.html", "en", "de-CH", briefing = "Formal, for customers")
+        assertEquals(listOf(40.0, 14400, 120, 700, true), listOf(q.prices["chf"], q.estimatedDurationSeconds, q.wordCount, q.characterCount, q.briefingApplied))
+        assertEquals(base + "translate/fused/file/quote", fake.requests[5].uri.toString())
+        assertTrue(fake.body(5).contains("name=\"briefing\"\r\n\r\nFormal, for customers"))
+        assertEquals("unsupported_language", codeOf { c.orderFusedFile(byteArrayOf(1), "a.html", "", "de-CH") })
+        assertEquals(6, fake.requests.size)
+    }
+
+    @Test
     fun webhookCrud() {
         val hook = """{"id":"h1","url":"https://cms.example/hook","event_types":["translation.ai_file.completed"],"description":null,"status":"active",""" +
             """"disabled_reason":null,"created_at":"2026","last_delivery_at":null,"last_failure_at":null,"last_failure_reason":null,"consecutive_failures":0"""

@@ -11,6 +11,8 @@ import {
   filenameFrom,
   planRequests,
   verifyWebhook,
+  WEBHOOK_TEST_EVENT_TYPE,
+  WebhookEventTypes,
   type FetchLike,
 } from '../src/v2/index.js'
 import { v2 } from '../src/index.js'
@@ -77,6 +79,10 @@ describe('spec/v2/webhooks.json', () => {
       else expect(await verifyWebhook(c.secret, c.headers, c.body, c.now)).toEqual(c.event)
     })
   }
+  it('event type constants', () => {
+    expect({ ...WebhookEventTypes }).toEqual(s.eventTypes)
+    expect(WEBHOOK_TEST_EVENT_TYPE).toBe(s.testEventType.WEBHOOK_TEST)
+  })
   it('takes a Headers object', async () => {
     const c = s.cases[0]
     expect(await verifyWebhook(c.secret, new Headers(c.headers), c.body, c.now)).toEqual(c.event)
@@ -227,6 +233,44 @@ describe('v2 client', () => {
     expect(order).toEqual({ translationId: 'u-1', briefingApplied: true, serviceLabel: 'Optimisation', requestId: 'r' })
     expect(calls[0]!.headers['Idempotency-Key']).toBe('idem-1')
     expect(JSON.parse(calls[0]!.body)).toEqual({ text: 'Hello', source_lang: 'en', target_lang: 'de-CH', briefing: 'Friendly' })
+  })
+
+  it('fused file: order (HTML, briefing, OCR), status, download, quote', async () => {
+    const { calls, fetch } = fake([
+      json({ translation_id: 'ff-1', briefing_applied: false, service_label: 'Verification' }, 202),
+      json({ status: 'in_progress', estimated_duration_left_in_seconds: 0 }),
+      json({ status: 'failed', error: 'The document held no text.' }),
+      json({ status: 'in_progress' }, 202),
+      new Response('<html><body><p data-st-id="1">Hallo</p></body></html>', { status: 200, headers: { 'Content-Type': 'text/html', 'Content-Disposition': "attachment; filename*=UTF-8''seite-de.html" } }),
+      json({ prices: { chf: 40 }, estimated_duration_in_seconds: 14400, word_count: 120, character_count: 700, briefing_applied: true, service_label: 'Optimisation' }),
+    ])
+    const client = new SupertextClient('k', { fetch })
+    const html = new TextEncoder().encode('<html><body><p data-st-id="1">Hello</p></body></html>')
+    expect(await client.orderFusedFile(html, 'page.html', 'en', 'de-CH', { politeness: 'more', useOcr: false })).toEqual({ translationId: 'ff-1', briefingApplied: false, serviceLabel: 'Verification', requestId: null })
+    expect(calls[0]!.url).toBe('https://api-platform.supertext.com/v1/translate/fused/file')
+    expect(calls[0]!.body).toContain('name="source_lang"\r\n\r\nen')
+    expect(calls[0]!.body).toContain('name="target_lang"\r\n\r\nde-CH')
+    expect(calls[0]!.body).toContain('name="politeness"\r\n\r\nmore')
+    expect(calls[0]!.body).toContain('name="use_ocr"\r\n\r\nfalse')
+    expect(calls[0]!.body).toContain('filename="page.html"\r\nContent-Type: text/html')
+    expect(calls[0]!.body).not.toContain('name="briefing"')
+    expect(await client.getFusedFileStatus('ff-1')).toEqual({ status: 'in_progress', detectedSourceLang: null, estimatedSecondsLeft: 0, error: null })
+    expect(calls[1]!.url).toBe('https://api-platform.supertext.com/v1/translate/fused/file/ff-1/status')
+    expect(await client.getFusedFileStatus('ff-1')).toMatchObject({ status: 'failed', error: 'The document held no text.' })
+    expect(await client.downloadFusedFile('ff-1')).toBeNull()
+    const file = await client.downloadFusedFile('ff-1')
+    expect(calls[4]!.url).toBe('https://api-platform.supertext.com/v1/translate/fused/file/ff-1/translation')
+    expect(file!.filename).toBe('seite-de.html')
+    expect(new TextDecoder().decode(file!.content)).toContain('Hallo')
+    expect(await client.quoteFusedFile(html, 'page.html', 'en', 'de-CH', { briefing: 'Formal, for customers' })).toEqual({ prices: { chf: 40 }, estimatedDurationSeconds: 14400, wordCount: 120, characterCount: 700, briefingApplied: true, serviceLabel: 'Optimisation' })
+    expect(calls[5]!.url).toBe('https://api-platform.supertext.com/v1/translate/fused/file/quote')
+    expect(calls[5]!.body).toContain('name="briefing"\r\n\r\nFormal, for customers')
+  })
+
+  it('a fused file order needs both languages; nothing sent', async () => {
+    const { calls, fetch } = fake([])
+    expect(await codeOf(() => new SupertextClient('k', { fetch }).orderFusedFile(new Uint8Array([1]), 'a.html', '', 'de-CH'))).toBe('unsupported_language')
+    expect(calls).toHaveLength(0)
   })
 
   it('account, features, detection, quotes', async () => {

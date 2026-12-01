@@ -327,6 +327,62 @@ class V2Test {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void webhookEventTypeConstants() throws Exception {
+        Map<String, Object> s = spec("webhooks.json");
+        Map<String, Object> constants = new LinkedHashMap<>();
+        for (java.lang.reflect.Field f : WebhookEventTypes.class.getFields()) {
+            constants.put(f.getName(), f.get(null));
+        }
+        assertEquals(((Map<String, Object>) s.get("testEventType")).get("WEBHOOK_TEST"), constants.remove("WEBHOOK_TEST"));
+        assertEquals(s.get("eventTypes"), constants);
+    }
+
+    @Test
+    void fusedFile() throws Exception {
+        byte[] page = "<html><body><p data-st-id=\"1\">Hello</p></body></html>".getBytes(StandardCharsets.UTF_8);
+        Map<String, String> htmlHeaders = new LinkedHashMap<>();
+        htmlHeaders.put("Content-Type", "text/html");
+        htmlHeaders.put("Content-Disposition", "attachment; filename*=UTF-8''seite-de.html");
+        Fake fake = new Fake()
+                .answer(202, "{\"translation_id\":\"ff-1\",\"briefing_applied\":false,\"service_label\":\"Verification\"}")
+                .answer(200, "{\"status\":\"in_progress\",\"estimated_duration_left_in_seconds\":0}")
+                .answer(200, "{\"status\":\"failed\",\"error\":\"The document held no text.\"}")
+                .answer(202, "{\"status\":\"in_progress\"}")
+                .answer(200, "<html><body><p data-st-id=\"1\">Hallo</p></body></html>", htmlHeaders)
+                .answer(200, "{\"prices\":{\"chf\":40},\"estimated_duration_in_seconds\":14400,\"word_count\":120,\"character_count\":700,\"briefing_applied\":true,\"service_label\":\"Optimisation\"}");
+        SupertextClient c = client(fake, "k");
+        assertEquals(new FusedOrder("ff-1", false, "Verification", null), c.orderFusedFile(page, "page.html", "en", "de-CH", Politeness.MORE, null, false));
+        assertEquals(BASE + "translate/fused/file", fake.requests.get(0).getUri().toString());
+        for (String part : Arrays.asList("name=\"source_lang\"\r\n\r\nen", "name=\"target_lang\"\r\n\r\nde-CH", "name=\"politeness\"\r\n\r\nmore",
+                "name=\"use_ocr\"\r\n\r\nfalse", "filename=\"page.html\"\r\nContent-Type: text/html")) {
+            assertTrue(fake.body(0).contains(part), part);
+        }
+        assertFalse(fake.body(0).contains("name=\"briefing\""));
+        assertEquals(new FusedStatus("in_progress", null, 0, null), c.getFusedFileStatus("ff-1"));
+        assertEquals(BASE + "translate/fused/file/ff-1/status", fake.requests.get(1).getUri().toString());
+        FusedStatus failed = c.getFusedFileStatus("ff-1");
+        assertEquals(Arrays.asList("failed", "The document held no text."), Arrays.asList(failed.getStatus(), failed.getError()));
+        assertNull(c.downloadFusedFile("ff-1"));
+        DownloadedFile file = c.downloadFusedFile("ff-1");
+        assertEquals(BASE + "translate/fused/file/ff-1/translation", fake.requests.get(4).getUri().toString());
+        assertEquals("seite-de.html", file.getFileName());
+        assertTrue(new String(file.getContent(), StandardCharsets.UTF_8).contains("Hallo"));
+        FusedQuote q = c.quoteFusedFile(page, "page.html", "en", "de-CH", Politeness.DEFAULT, "Formal, for customers", null);
+        assertEquals(Arrays.asList(40.0, 14400, 120, 700, true), Arrays.asList(q.getPrices().get("chf"), q.getEstimatedDurationSeconds(), q.getWordCount(), q.getCharacterCount(), q.isBriefingApplied()));
+        assertEquals(BASE + "translate/fused/file/quote", fake.requests.get(5).getUri().toString());
+        assertTrue(fake.body(5).contains("name=\"briefing\"\r\n\r\nFormal, for customers"));
+        assertEquals("unsupported_language", codeOf(() -> {
+            try {
+                c.orderFusedFile(new byte[] {1}, "a.html", "", "de-CH", Politeness.DEFAULT, null, null);
+            } catch (InterruptedException e) {
+                throw new AssertionError(e);
+            }
+        }));
+        assertEquals(6, fake.requests.size());
+    }
+
+    @Test
     void webhookCrud() throws Exception {
         String hook = "{\"id\":\"h1\",\"url\":\"https://cms.example/hook\",\"event_types\":[\"translation.ai_file.completed\"],\"description\":null,\"status\":\"active\","
                 + "\"disabled_reason\":null,\"created_at\":\"2026\",\"last_delivery_at\":null,\"last_failure_at\":null,\"last_failure_reason\":null,\"consecutive_failures\":0";

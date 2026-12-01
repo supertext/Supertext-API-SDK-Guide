@@ -751,7 +751,7 @@ public final class SupertextClient {
     }
 
     /**
-     * Orders a reviewed translation of a document (PDFs come back as DOCX).
+     * Orders a reviewed translation of a document; it comes back in its own format (HTML as HTML), a PDF as DOCX.
      *
      * @param content    the document
      * @param fileName   its name

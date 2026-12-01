@@ -14,6 +14,9 @@ use Supertext\Sdk\V2\DetectedLanguage;
 use Supertext\Sdk\V2\FeatureSupport;
 use Supertext\Sdk\V2\Protocol;
 use Supertext\Sdk\V2\SupertextException;
+use Supertext\Sdk\V2\FusedOrder;
+use Supertext\Sdk\V2\FusedStatus;
+use Supertext\Sdk\V2\WebhookEventTypes;
 use Supertext\Sdk\V2\Webhooks;
 
 /** API v2: the shared vectors in spec/v2/ and the client against a scripted transport. */
@@ -130,6 +133,52 @@ final class V2Test extends TestCase
             $e = Webhooks::verify($c['secret'], $c['headers'], $c['body'], $c['now']);
             self::assertSame($c['event'], ['id' => $e->id, 'type' => $e->type, 'timestamp' => $e->timestamp, 'data' => $e->data]);
         }
+    }
+
+    public function testWebhookEventTypes(): void
+    {
+        $s = self::spec('webhooks.json');
+        $constants = (new \ReflectionClass(WebhookEventTypes::class))->getConstants();
+        self::assertSame($s['testEventType']['WEBHOOK_TEST'], $constants['WEBHOOK_TEST']);
+        unset($constants['WEBHOOK_TEST']);
+        self::assertSame($s['eventTypes'], $constants);
+    }
+
+    public function testFusedFile(): void
+    {
+        $page = '<html><body><p data-st-id="1">Hello</p></body></html>';
+        $fake = FakeTransport::queue([
+            self::js(['translation_id' => 'ff-1', 'briefing_applied' => false, 'service_label' => 'Verification'], 202),
+            self::js(['status' => 'in_progress', 'estimated_duration_left_in_seconds' => 0]),
+            self::js(['status' => 'failed', 'error' => 'The document held no text.']),
+            self::js(['status' => 'in_progress'], 202),
+            new HttpResponse(200, '<html><body><p data-st-id="1">Hallo</p></body></html>', ['content-type' => 'text/html', 'content-disposition' => "attachment; filename*=UTF-8''seite-de.html"]),
+            self::js(['prices' => ['chf' => 40], 'estimated_duration_in_seconds' => 14400, 'word_count' => 120, 'character_count' => 700, 'briefing_applied' => true, 'service_label' => 'Optimisation']),
+        ]);
+        $c = new Client('k', transport: $fake);
+        self::assertEquals(new FusedOrder('ff-1', false, 'Verification', null), $c->orderFusedFile($page, 'page.html', 'en', 'de-CH', politeness: 'more', useOcr: false));
+        self::assertSame(self::BASE . 'translate/fused/file', $fake->requests[0]->url);
+        $upload = (string) $fake->requests[0]->body;
+        foreach (["name=\"source_lang\"\r\n\r\nen", "name=\"target_lang\"\r\n\r\nde-CH", "name=\"politeness\"\r\n\r\nmore", "name=\"use_ocr\"\r\n\r\nfalse", "filename=\"page.html\"\r\nContent-Type: text/html"] as $part) {
+            self::assertStringContainsString($part, $upload);
+        }
+        self::assertStringNotContainsString('name="briefing"', $upload);
+        self::assertEquals(new FusedStatus('in_progress', null, 0, null), $c->getFusedFileStatus('ff-1'));
+        self::assertSame(self::BASE . 'translate/fused/file/ff-1/status', $fake->requests[1]->url);
+        $failed = $c->getFusedFileStatus('ff-1');
+        self::assertSame(['failed', 'The document held no text.'], [$failed->status, $failed->error]);
+        self::assertNull($c->downloadFusedFile('ff-1'));
+        $file = $c->downloadFusedFile('ff-1');
+        self::assertSame(self::BASE . 'translate/fused/file/ff-1/translation', $fake->requests[4]->url);
+        self::assertNotNull($file);
+        self::assertSame('seite-de.html', $file->filename);
+        self::assertStringContainsString('Hallo', $file->content);
+        $q = $c->quoteFusedFile($page, 'page.html', 'en', 'de-CH', briefing: 'Formal, for customers');
+        self::assertSame([['chf' => 40.0], 14400, 120, 700, true], [$q->prices, $q->estimatedDurationSeconds, $q->wordCount, $q->characterCount, $q->briefingApplied]);
+        self::assertSame(self::BASE . 'translate/fused/file/quote', $fake->requests[5]->url);
+        self::assertStringContainsString("name=\"briefing\"\r\n\r\nFormal, for customers", (string) $fake->requests[5]->body);
+        self::assertSame('unsupported_language', self::codeOf(static fn () => $c->orderFusedFile('x', 'a.html', '', 'de-CH')));
+        self::assertCount(6, $fake->requests);
     }
 
     public function testKeyCheck(): void
