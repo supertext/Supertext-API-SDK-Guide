@@ -1153,6 +1153,9 @@ public final class TranslationFiles {
     private static String sanitizeHtml(String inner, String source) {
         Map<String, Set<String>> allowed = new HashMap<>();
         Set<String> comments = new HashSet<>();
+        // URL attribute values the source has, taken as they are: the integration's own markup (CMS
+        // placeholders such as Craft's {entry:2@1:url||https://…} included) isn't checked again.
+        Set<String> sourceUrls = new HashSet<>();
         for (Token t : tokenize(source)) {
             if (t.kind == Kind.COMMENT) {
                 comments.add(t.raw);
@@ -1161,6 +1164,9 @@ public final class TranslationFiles {
                 if (t.kind == Kind.START) {
                     for (String[] a : t.attrs) {
                         names.add(a[0]);
+                        if (a[1] != null && (URL_ATTRIBUTES.contains(a[0]) || a[0].equals("srcset"))) {
+                            sourceUrls.add(a[0] + "\u0000" + a[1]);
+                        }
                     }
                 }
             }
@@ -1184,10 +1190,13 @@ public final class TranslationFiles {
                         if (!names.contains(a[0])) {
                             return null;
                         }
-                        if (a[1] != null && URL_ATTRIBUTES.contains(a[0]) && !safeUrl(a[1])) {
+                        if (a[1] == null || sourceUrls.contains(a[0] + "\u0000" + a[1])) {
+                            continue;
+                        }
+                        if (URL_ATTRIBUTES.contains(a[0]) && !safeUrl(a[1])) {
                             return null;
                         }
-                        if (a[1] != null && a[0].equals("srcset") && !safeSrcset(a[1])) {
+                        if (a[0].equals("srcset") && !safeSrcset(a[1])) {
                             return null;
                         }
                     }

@@ -777,13 +777,19 @@ def _sanitize_html(inner: str, source: str) -> str | None:
     comments or URLs the source doesn't allow."""
     allowed: dict[str, set[str]] = {}
     comments: set[str] = set()
+    # URL attribute values the source has, taken as they are: the integration's own markup (CMS
+    # placeholders such as Craft's {entry:2@1:url||https://…} included) isn't checked again.
+    source_urls: set[tuple[str, str]] = set()
     for t in _tokenize(source):
         if isinstance(t, _Comment):
             comments.add(t.raw)
         elif not isinstance(t, _Text):
             names = allowed.setdefault(t.name, set())
             if isinstance(t, _Start):
-                names.update(name for name, _ in t.attrs)
+                for name, value in t.attrs:
+                    names.add(name)
+                    if value is not None and (name in _URL_ATTRIBUTES or name == "srcset"):
+                        source_urls.add((name, value))
     out: list[str] = []
     for t in _tokenize(inner):
         if isinstance(t, _Text):
@@ -800,9 +806,11 @@ def _sanitize_html(inner: str, source: str) -> str | None:
                 for name, value in t.attrs:
                     if name not in allowed_names:
                         return None
-                    if value is not None and name in _URL_ATTRIBUTES and not _safe_url(value):
+                    if value is None or (name, value) in source_urls:
+                        continue
+                    if name in _URL_ATTRIBUTES and not _safe_url(value):
                         return None
-                    if value is not None and name == "srcset" and not _safe_srcset(value):
+                    if name == "srcset" and not _safe_srcset(value):
                         return None
             out.append(t.raw)
     return "".join(out)

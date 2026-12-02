@@ -224,7 +224,7 @@ for (file in TranslationFiles.read(uploaded)) {
 
 `checksum(segment)` (FNV-1a of the packed segment) only detects changed sources: `SOURCE_CHANGED` means the text was translated, but the source differs from the export (or the file has no checksum). Errors are a `TranslationFileException` with `code` (`TranslationFileErrorCode`: `invalid_job` when exporting; `invalid_file`, `missing_metadata`, `too_large` when reading).
 
-Uploaded files are untrusted: `read` refuses DTDs and other `<!` declarations (no entity is ever expanded) and files over `TranslationFiles.MAX_FILE_CHARACTERS` (10,000,000 characters), and `importTranslations` takes markup only from the current source: XLIFF codes are replaced by the source's tags, and HTML translations may only use the source's tags, attributes and comments, with safe URLs (relative, http, https, mailto, tel).
+Uploaded files are untrusted: `read` refuses DTDs and other `<!` declarations (no entity is ever expanded) and files over `TranslationFiles.MAX_FILE_CHARACTERS` (10,000,000 characters), and `importTranslations` takes markup only from the current source: XLIFF codes are replaced by the source's tags, and HTML translations may only use the source's tags, attributes and comments, with safe URLs (relative, http, https, mailto, tel, or exactly as the same attribute in the source).
 
 ## Testing against the stand-in
 
