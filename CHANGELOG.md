@@ -4,6 +4,12 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+## 0.8.2 — 2026-12-02
+
+### Fixed
+
+- Translation files, HTML import: a link or image address (`href`, `src`, `srcset`, …) that is exactly the same attribute's value in the current source is now accepted as it is. Before, CMS placeholders such as Craft's `{entry:2@1:url||https://…}` or `{asset:57:url||…}` failed the safe-URL check, and the whole segment came back as `invalid_markup` (a reviewed Craft page with internal links or images was only partly written back). Any other address is still checked as before. Two new vectors in `spec/translation-file.json`; all six SDKs.
+
 ## 0.8.1 — 2026-12-01
 
 ### Added

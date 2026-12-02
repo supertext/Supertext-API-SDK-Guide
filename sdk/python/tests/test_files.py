@@ -129,10 +129,11 @@ def test_hostile_input_does_not_crash() -> None:
     (file,) = files.read(html)
     assert files.import_translations(file, [FileSegment("a", "x", html=True)])[0].status == "untranslated"
     link = "&#" + "1" * 5000 + ";"
-    (file,) = files.read(
-        files.export_html(FileJob("P", "r", "de", "fr", [FileSegment("a", f'<a href="{link}">x</a>', html=True)]))
-    )
+    # The source has a plain link; the file swaps in the huge character reference (a link exactly as in the
+    # source is taken as is, so the reference must be new to be checked).
+    html = files.export_html(FileJob("P", "r", "de", "fr", [FileSegment("a", '<a href="x">x</a>', html=True)]))
+    (file,) = files.read(html.replace('<a href="x">', f'<a href="{link}">'))
     assert (
-        files.import_translations(file, [FileSegment("a", f'<a href="{link}">x</a>', html=True)])[0].status
+        files.import_translations(file, [FileSegment("a", '<a href="x">x</a>', html=True)])[0].status
         == "invalid_markup"
     )

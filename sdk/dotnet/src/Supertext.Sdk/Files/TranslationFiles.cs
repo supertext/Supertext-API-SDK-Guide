@@ -680,6 +680,9 @@ public static partial class TranslationFiles
     {
         var allowed = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var comments = new HashSet<string>(StringComparer.Ordinal);
+        // URL attribute values the source has, taken as they are: the integration's own markup (CMS
+        // placeholders such as Craft's {entry:2@1:url||https://…} included) isn't checked again.
+        var sourceUrls = new HashSet<(string, string)>();
         foreach (var t in Tokenize(source))
         {
             if (t.Kind == TokenKind.Comment)
@@ -695,9 +698,13 @@ public static partial class TranslationFiles
                 }
                 if (t.Kind == TokenKind.Start)
                 {
-                    foreach (var (name, _) in t.Attrs!)
+                    foreach (var (name, value) in t.Attrs!)
                     {
                         names.Add(name);
+                        if (value is not null && (UrlAttributes.Contains(name) || name == "srcset"))
+                        {
+                            sourceUrls.Add((name, value));
+                        }
                     }
                 }
             }
@@ -731,11 +738,15 @@ public static partial class TranslationFiles
                         {
                             return null;
                         }
-                        if (value is not null && UrlAttributes.Contains(name) && !SafeUrl(value))
+                        if (value is null || sourceUrls.Contains((name, value)))
+                        {
+                            continue;
+                        }
+                        if (UrlAttributes.Contains(name) && !SafeUrl(value))
                         {
                             return null;
                         }
-                        if (value is not null && name == "srcset"
+                        if (name == "srcset"
                             && !value.Split(',').All(c => SafeUrl(JsWhitespaceRun().Split(JsTrim(c))[0])))
                         {
                             return null;
@@ -752,7 +763,7 @@ public static partial class TranslationFiles
     /// The translations for the integration's current segments (collected again from the item the file's
     /// <see cref="TranslationFile.Reference"/> names), one per non-blank segment in their order. Markup comes
     /// from the current source only: XLIFF codes are replaced by the source's tags; HTML translations may only
-    /// use the source's tags, attributes and comments, and safe URLs.
+    /// use the source's tags, attributes and comments, and URLs that are safe or exactly as in the source.
     /// </summary>
     /// <exception cref="TranslationFileException"><c>invalid_file</c> if <paramref name="file"/> wasn't returned by <see cref="Read"/>.</exception>
     public static IReadOnlyList<ImportedSegment> ImportTranslations(TranslationFile file, IReadOnlyList<FileSegment> current)

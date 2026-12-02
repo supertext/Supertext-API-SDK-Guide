@@ -851,12 +851,20 @@ public object TranslationFiles {
     private fun sanitizeHtml(inner: String, source: String): String? {
         val allowed = HashMap<String, MutableSet<String>>()
         val comments = HashSet<String>()
+        // URL attribute values the source has, taken as they are: the integration's own markup (CMS
+        // placeholders such as Craft's {entry:2@1:url||https://…} included) isn't checked again.
+        val sourceUrls = HashSet<Pair<String, String>>()
         for (t in tokenize(source)) {
             if (t.kind == Kind.COMMENT) {
                 comments.add(t.raw)
             } else if (t.kind != Kind.TEXT) {
                 val names = allowed.getOrPut(t.name!!) { HashSet() }
-                if (t.kind == Kind.START) t.attrs.forEach { names.add(it.first) }
+                if (t.kind == Kind.START) {
+                    for ((name, value) in t.attrs) {
+                        names.add(name)
+                        if (value != null && (name in URL_ATTRIBUTES || name == "srcset")) sourceUrls.add(name to value)
+                    }
+                }
             }
         }
         val out = StringBuilder()
@@ -872,8 +880,9 @@ public object TranslationFiles {
                     if (t.kind == Kind.START) {
                         for ((name, value) in t.attrs) {
                             if (name !in names) return null
-                            if (value != null && name in URL_ATTRIBUTES && !safeUrl(value)) return null
-                            if (value != null && name == "srcset" && !safeSrcset(value)) return null
+                            if (value == null || (name to value) in sourceUrls) continue
+                            if (name in URL_ATTRIBUTES && !safeUrl(value)) return null
+                            if (name == "srcset" && !safeSrcset(value)) return null
                         }
                     }
                     out.append(t.raw)
@@ -887,7 +896,7 @@ public object TranslationFiles {
      * The translations for the integration's current segments (collected again from the item the file's `reference`
      * names), one per non-blank segment in their order. Markup comes from the current source only: XLIFF codes are
      * replaced by the source's tags; HTML translations may only use the source's tags, attributes and comments, and
-     * safe URLs.
+     * URLs that are safe or exactly as in the source.
      *
      * @throws TranslationFileException `INVALID_FILE`: [file] wasn't returned by [read]
      */

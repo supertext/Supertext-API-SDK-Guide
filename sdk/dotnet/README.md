@@ -186,7 +186,7 @@ foreach (var file in TranslationFiles.Read(uploaded))
 
 `ImportTranslations` returns one `ImportedSegment(Key, Status, Text)` per non-blank current segment, in their order; `Text` is set for `ok` and `source_changed` only. Statuses (`ImportStatuses`): `ok`, `source_changed` (the checksum in the file differs from the current source's, or the file has none), `untranslated`, `invalid_markup` (the translation uses markup the current source doesn't have), `missing` (no such key in the file). Errors are a `TranslationFileException` with `Code` (`TranslationFileErrorCodes`): `invalid_job` (export: no jobs, empty or control characters in metadata or keys, duplicate keys, only blank segments), `invalid_file`, `missing_metadata`, `too_large`.
 
-Imported files are untrusted: `Read` refuses DTDs (a DOCTYPE or any `<!` declaration is never expanded) and files over `TranslationFiles.MaxFileCharacters` (10,000,000). Markup comes only from your current source: XLIFF codes are replaced by the source's tags, and HTML translations may only use the source's tags, attributes and comments, with safe URLs (relative, http, https, mailto, tel).
+Imported files are untrusted: `Read` refuses DTDs (a DOCTYPE or any `<!` declaration is never expanded) and files over `TranslationFiles.MaxFileCharacters` (10,000,000). Markup comes only from your current source: XLIFF codes are replaced by the source's tags, and HTML translations may only use the source's tags, attributes and comments, with safe URLs (relative, http, https, mailto, tel, or exactly as the same attribute in the source).
 
 ## Testing against the stand-in
 
