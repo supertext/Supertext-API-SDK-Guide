@@ -6,7 +6,7 @@
 
   <groupId>com.supertext</groupId>
   <artifactId>supertext-sdk</artifactId>
-  <version>0.8.2</version>
+  <version>0.8.3</version>
   <packaging>jar</packaging>
 
   <name>Supertext SDK for Java</name>
