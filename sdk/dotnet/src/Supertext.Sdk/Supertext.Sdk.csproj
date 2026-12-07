@@ -16,12 +16,15 @@
     <PackageProjectUrl>https://github.com/Supertext/Supertext-API-SDK-Guide</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Supertext/Supertext-API-SDK-Guide</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>supertext;translation;machine-translation;ai;localization;i18n</PackageTags>
+    <PackageTags>Supertext;translation;machine-translation;ai;localization;i18n</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <!-- The Supertext logo, the same icon as the Kentico plugin's NuGet package (128 × 128 PNG). -->
+    <None Include="../../icon.png" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="Supertext.Sdk.Tests" />
   </ItemGroup>
 
