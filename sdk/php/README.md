@@ -10,6 +10,8 @@ PHP 8.2+, no other dependencies. The built-in HTTP transport uses ext-curl; if y
 composer require supertext/supertext-sdk
 ```
 
+The package on Packagist: [supertext/supertext-sdk](https://packagist.org/packages/supertext/supertext-sdk).
+
 Without Composer, copy `sdk/php` into your project and `require 'path/to/sdk/php/autoload.php';`.
 
 You need an API key. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role).
