@@ -12,6 +12,8 @@ It packages what Supertext's CMS plugins learned against the live API (October 2
 dotnet add package Supertext.Sdk
 ```
 
+The package on NuGet: [Supertext.Sdk](https://www.nuget.org/packages/Supertext.Sdk).
+
 You need an API key. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role). Paste the key with or without its `Supertext-Auth-Key` prefix.
 
 ## Quick start

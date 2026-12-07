@@ -4,6 +4,8 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+- Docs: the README and the PHP, Python and .NET READMEs link to the packages on Packagist, PyPI and NuGet.
+
 ## 0.8.3 — 2026-12-07
 
 - .NET: the NuGet package shows the Supertext logo as its icon (`sdk/dotnet/icon.png`, the same as the Kentico plugin's package) and the tag *Supertext* capitalised.

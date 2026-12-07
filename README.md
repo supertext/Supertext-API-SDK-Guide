@@ -14,13 +14,13 @@ You need a Supertext API key. No Supertext account yet? Create one at [supertext
 | Language | Package | Requirements | Docs |
 | --- | --- | --- | --- |
 | TypeScript / JavaScript | `npm install supertext-sdk` | Node 22+, Deno, Bun; no dependencies | [sdk/typescript](sdk/typescript/README.md) |
-| PHP | `composer require supertext/supertext-sdk` | PHP 8.2+; no dependencies (ext-curl only for the built-in HTTP transport) | [sdk/php](sdk/php/README.md) |
-| Python | `pip install supertext-sdk` | Python 3.11+; standard library only | [sdk/python](sdk/python/README.md) |
-| .NET | `dotnet add package Supertext.Sdk` | .NET 10+ (tested on 10 and 11) | [sdk/dotnet](sdk/dotnet/README.md) |
+| PHP | `composer require supertext/supertext-sdk` ([Packagist](https://packagist.org/packages/supertext/supertext-sdk)) | PHP 8.2+; no dependencies (ext-curl only for the built-in HTTP transport) | [sdk/php](sdk/php/README.md) |
+| Python | `pip install supertext-sdk` ([PyPI](https://pypi.org/project/supertext-sdk/)) | Python 3.11+; standard library only | [sdk/python](sdk/python/README.md) |
+| .NET | `dotnet add package Supertext.Sdk` ([NuGet](https://www.nuget.org/packages/Supertext.Sdk)) | .NET 10+ (tested on 10 and 11) | [sdk/dotnet](sdk/dotnet/README.md) |
 | Java | `com.supertext:supertext-sdk` (Maven) | Java 11+; no dependencies | [sdk/java](sdk/java/README.md) |
 | Kotlin | `com.supertext:supertext-sdk-kotlin` (Maven) | Kotlin/JVM on Java 11+; only the Kotlin standard library | [sdk/kotlin](sdk/kotlin/README.md) |
 
-PHP is on Packagist, Python on PyPI and .NET on NuGet (from 0.6.0). npm and Maven Central (Java, Kotlin) aren't set up yet; until they are, use the files attached to a [release](https://github.com/Supertext/Supertext-API-SDK-Guide/releases) or build from this repository.
+PHP is on [Packagist](https://packagist.org/packages/supertext/supertext-sdk), Python on [PyPI](https://pypi.org/project/supertext-sdk/) and .NET on [NuGet](https://www.nuget.org/packages/Supertext.Sdk) (from 0.6.0). npm and Maven Central (Java, Kotlin) aren't set up yet; until they are, use the files attached to a [release](https://github.com/Supertext/Supertext-API-SDK-Guide/releases) or build from this repository.
 
 All six offer the same things, named the way each language expects, in a **`v1` namespace** for the API version (TypeScript `supertext-sdk/v1`, PHP `Supertext\Sdk\V1`, Python `supertext.v1`, .NET `Supertext.Sdk.V1`, Java and Kotlin `com.supertext.sdk.v1`), with API v2 next to it (below):
 

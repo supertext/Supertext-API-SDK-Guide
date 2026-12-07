@@ -11,6 +11,8 @@ Client for the [Supertext](https://www.supertext.com) AI translation API: transl
 pip install supertext-sdk
 ```
 
+The package on PyPI: [supertext-sdk](https://pypi.org/project/supertext-sdk/).
+
 ```python
 from supertext import v1          # or: from supertext.v1 import SupertextClient
 ```
