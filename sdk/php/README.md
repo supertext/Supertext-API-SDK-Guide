@@ -181,7 +181,7 @@ Every Supertext plugin checks its API key automatically (test vectors: `spec/api
 
 `Protocol::apiKeyFingerprint($key)` (`Supertext\Sdk\V1\Protocol`, next to `authHeader()` and `retryDelayMs()`) is the SHA-256 of the key as it is sent (prefix stripped), `''` for a blank key. It is kept locally to notice a changed key and is never sent.
 
-Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/Commando-Center-Supertext-Translation/tree/main/plugin-health), not this SDK. Its key checker is `fn ($key) => (new Client($key))->checkApiKey()` with `Protocol::apiKeyFingerprint` as the fingerprint, and its `sdkVersion` is `Supertext\Sdk\Supertext::SDK_VERSION`.
+Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/PluginHealth-Supertext-Translation/tree/main/plugin-health), not this SDK. Its key checker is `fn ($key) => (new Client($key))->checkApiKey()` with `Protocol::apiKeyFingerprint` as the fingerprint, and its `sdkVersion` is `Supertext\Sdk\Supertext::SDK_VERSION`.
 
 ## API v2
 

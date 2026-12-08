@@ -76,7 +76,7 @@ const check = await new SupertextClient(apiKey).checkApiKey()
 check // { status: 'ok' | 'invalid' | 'missing' | 'unreachable' | 'error', checkedAt, httpStatus, errorCode, fingerprint }
 ```
 
-The fingerprint (`apiKeyFingerprint(key)`, SHA-256) stays local, to notice a changed key. Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/Commando-Center-Supertext-Translation/tree/main/plugin-health): pass it `{ check: (key) => new SupertextClient(key).checkApiKey(), fingerprint: apiKeyFingerprint }` as the key checker and `SDK_VERSION` as `sdkVersion`.
+The fingerprint (`apiKeyFingerprint(key)`, SHA-256) stays local, to notice a changed key. Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/PluginHealth-Supertext-Translation/tree/main/plugin-health): pass it `{ check: (key) => new SupertextClient(key).checkApiKey(), fingerprint: apiKeyFingerprint }` as the key checker and `SDK_VERSION` as `sdkVersion`.
 
 ## Languages
 

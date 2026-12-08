@@ -79,7 +79,7 @@ All SDKs share one version. `.github/workflows/release.yml` publishes a GitHub r
 
 ## API key check and Supertext Plugin Health
 
-Version reports to the [Commando Center](https://github.com/Supertext/Commando-Center-Supertext-Translation) and its ping endpoint are not in this repository: they are **Supertext Plugin Health** (the center's `plugin-health/`, since SDK 0.3.0). The SDK provides what Plugin Health's reporter calls: `checkApiKey()` (`spec/api-key-check.json`), `apiKeyFingerprint` and the version constant. Their names and the check's fields (`status`, `checkedAt`, `httpStatus`, `errorCode`, `fingerprint`) are a contract with Plugin Health: add fields if needed, never rename or remove them.
+Version reports to the [Commando Center](https://github.com/Supertext/PluginHealth-Supertext-Translation) and its ping endpoint are not in this repository: they are **Supertext Plugin Health** (the center's `plugin-health/`, since SDK 0.3.0). The SDK provides what Plugin Health's reporter calls: `checkApiKey()` (`spec/api-key-check.json`), `apiKeyFingerprint` and the version constant. Their names and the check's fields (`status`, `checkedAt`, `httpStatus`, `errorCode`, `fingerprint`) are a contract with Plugin Health: add fields if needed, never rename or remove them.
 
 ## Language list check
 

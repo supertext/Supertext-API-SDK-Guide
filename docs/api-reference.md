@@ -76,7 +76,7 @@ JSON body `{ "corrections": [{ "id", "version" }] }` (at most 1000): the plugin 
 
 ## Commando Center (version reports)
 
-Not part of the Supertext API and not part of the SDKs: plugins report their versions with Supertext Plugin Health. The protocol (report schema, the plugin's ping endpoint) and Plugin Health are in [Commando-Center-Supertext-Translation](https://github.com/Supertext/Commando-Center-Supertext-Translation) (`docs/DEVELOPER.md` → *Report protocol*, `plugin-health/`).
+Not part of the Supertext API and not part of the SDKs: plugins report their versions with Supertext Plugin Health. The protocol (report schema, the plugin's ping endpoint) and Plugin Health are in [PluginHealth-Supertext-Translation](https://github.com/Supertext/PluginHealth-Supertext-Translation) (`docs/DEVELOPER.md` → *Report protocol*, `plugin-health/`).
 
 ## API v2 (Supertext platform API)
 

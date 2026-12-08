@@ -130,7 +130,7 @@ Behaviour shared by all Supertext SDKs: `spec/api-key-check.json`.
 
 `client.checkApiKey()` calls `GET features` (at most `ApiKeyCheck.TIMEOUT` = 10 s, the usual 429 retries) and never throws. It returns an immutable `ApiKeyCheck`: `getStatus()` (`OK` 2xx, `INVALID` 401/403, `MISSING` blank key, nothing sent, `UNREACHABLE` no answer or 5xx, `ERROR` anything else), `getCheckedAt()` (`2026-10-13T08:00:00Z`), `getHttpStatus()`, `getErrorCode()` and `getFingerprint()` (SHA-256 of the key, to notice a changed key; `ApiKeyCheck.fingerprint(key)`). Show the result on the settings page. If it is `INVALID` or `MISSING`, add the links: no Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role).
 
-Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/Commando-Center-Supertext-Translation/tree/main/plugin-health), not this SDK. Pass it `checkApiKey()` and `ApiKeyCheck::fingerprint` as the key checker and `com.supertext.sdk.SdkInfo.VERSION` as the SDK version.
+Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/PluginHealth-Supertext-Translation/tree/main/plugin-health), not this SDK. Pass it `checkApiKey()` and `ApiKeyCheck::fingerprint` as the key checker and `com.supertext.sdk.SdkInfo.VERSION` as the SDK version.
 
 ## Options
 

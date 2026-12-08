@@ -117,7 +117,7 @@ Against Supertext's API these throw `not_found`.
 
 `CheckApiKeyAsync()` calls `GET features` (no cost, at most `ApiKeyCheck.Timeout` = 10 s, the usual 429 retries) and never throws (test vectors: `spec/api-key-check.json`). It returns an `ApiKeyCheck` (`Status`: `ok`, `invalid` (401/403), `missing` (blank key, nothing sent), `unreachable` (no answer or 5xx), `error`; plus `CheckedAt`, `HttpStatus`, `ErrorCode` and `Fingerprint`, a SHA-256 of the key from `ApiKeyCheck.FingerprintOf(key)` to notice a changed one; the key itself is never kept). Show it on your settings page. If it says `invalid` or `missing`: no Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role).
 
-Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/Commando-Center-Supertext-Translation/tree/main/plugin-health), not this SDK. Pass it `CheckApiKeyAsync()` and `ApiKeyCheck.FingerprintOf` as the key checker and `SdkInfo.Version` as the SDK version.
+Version reports to the Supertext Commando Center and its ping endpoint are [Supertext Plugin Health](https://github.com/Supertext/PluginHealth-Supertext-Translation/tree/main/plugin-health), not this SDK. Pass it `CheckApiKeyAsync()` and `ApiKeyCheck.FingerprintOf` as the key checker and `SdkInfo.Version` as the SDK version.
 
 ## Options
 
