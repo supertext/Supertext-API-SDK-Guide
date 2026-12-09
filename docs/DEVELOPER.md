@@ -85,7 +85,7 @@ Version reports to the [Commando Center](https://github.com/Supertext/PluginHeal
 
 `.github/workflows/languages.yml` runs `scripts/check-languages.mjs` weekly (Mondays), by hand and when `spec/languages.json` or the check changes. It asks the live API for `GET features` (cost-free, secret `SUPERTEXT_API_KEY`) and compares its sources, targets and politeness support with `spec/languages.json`. Differences go into the job summary and open (or update) the issue *Supertext's language list changed*; the run itself stays green. Locally: `SUPERTEXT_API_KEY=… node scripts/check-languages.mjs`. Without the secret the workflow only warns.
 
-When Supertext adds a language: add it to `spec/languages.json` (`sources`, `targets` with `politeness`, `targetOptions` in English-name order, and vectors where a default or match applies), then to all six SDKs, their tests, the guide and the changelog, release, and copy the SDK into the plugins (`scripts/vendor-sdk.sh` in each plugin repo). Close the issue once the check is green again.
+When Supertext adds a language: add it to `spec/languages.json` (`sources`, `targets` with `politeness`, `targetOptions` in English-name order, and vectors where a default or match applies), then to all six SDKs, their tests, the guide and the changelog, release, and bring the new SDK into the plugins: copy it with `scripts/vendor-sdk.sh` in each PHP, npm and Python plugin repo; the .NET plugins (Kentico, Umbraco, Orchard Core) reference the NuGet package `Supertext.Sdk`, so raise their `PackageReference` (Dependabot proposes it without a cooldown). Close the issue once the check is green again.
 
 ## Adding a language
 
