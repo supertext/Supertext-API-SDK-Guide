@@ -4,6 +4,8 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+- Docs: the .NET plugins (Kentico, Umbraco, Orchard Core) now use the NuGet package `Supertext.Sdk` instead of a bundled copy (December 2026); *Adding a language* says how they get a new SDK version.
+
 - Docs: the README and the PHP, Python and .NET READMEs link to the packages on Packagist, PyPI and NuGet.
 
 ## 0.8.3 — 2026-12-07
