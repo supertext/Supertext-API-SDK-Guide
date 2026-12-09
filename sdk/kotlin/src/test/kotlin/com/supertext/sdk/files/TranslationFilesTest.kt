@@ -31,7 +31,7 @@ class TranslationFilesTest {
     private fun jobs(o: Any?): List<FileJob> = (o as List<*>).map(::job)
 
     private fun expectError(c: Map<String, Any?>, call: () -> Any) {
-        val e = assertThrows(TranslationFileException::class.java) { call() }
+        val e = assertThrows(TranslationFileException::class.java) { val _ = call() }
         assertEquals(c["error"], e.code.value)
     }
 

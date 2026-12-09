@@ -33,7 +33,7 @@ class SpecVectorsTest {
     /** Runs [call]; expects either `c.out` or the error `c.error`. */
     private fun outOrError(c: Map<String, Any?>, call: () -> String): SupertextException? {
         if ("error" in c) {
-            val e = assertThrows(SupertextException::class.java) { call() }
+            val e = assertThrows(SupertextException::class.java) { val _ = call() }
             assertEquals(c["error"], e.code.value)
             assertNull(e.status)
             return e
@@ -266,7 +266,7 @@ class SpecVectorsTest {
                 }
             }
             if ("error" in c) {
-                val e = assertThrows(SupertextException::class.java) { run() }
+                val e = assertThrows(SupertextException::class.java) { val _ = run() }
                 assertEquals(c["error"], e.code.value)
             } else {
                 assertEquals(c["result"], run())

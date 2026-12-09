@@ -43,7 +43,7 @@ class SupertextClientTest {
     )
 
     private fun <T> fails(code: ErrorCode, call: () -> T): SupertextException {
-        val e = assertThrows(SupertextException::class.java) { call() }
+        val e = assertThrows(SupertextException::class.java) { val _ = call() }
         assertEquals(code, e.code)
         return e
     }

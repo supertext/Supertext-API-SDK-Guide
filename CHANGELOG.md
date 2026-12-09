@@ -7,6 +7,7 @@ All SDKs in this repository share one version. Format: one section per release, 
 - Docs: the .NET plugins (Kentico, Umbraco, Orchard Core) now use the NuGet package `Supertext.Sdk` instead of a bundled copy (December 2026); *Adding a language* says how they get a new SDK version.
 
 - Docs: the README and the PHP, Python and .NET READMEs link to the packages on Packagist, PyPI and NuGet.
+- Kotlin: built with Kotlin 2.5.0 (was 2.4.21); the jar depends on `kotlin-stdlib` 2.5.0, so Kotlin projects using it need Kotlin 2.4 or later. Still compiled for Java 11.
 
 ## 0.8.3 — 2026-12-07
 
