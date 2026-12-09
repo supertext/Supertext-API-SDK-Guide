@@ -1,5 +1,7 @@
 # Supertext API: integration guide and SDKs
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17922/badge)](https://www.bestpractices.dev/projects/17922)
+
 Everything you need to connect a CMS, shop, PIM or your own software to Supertext's AI translation API: a guide built from more than 30 Supertext plugins, and SDKs for six languages that handle the tricky parts for you.
 
 - **[Integration guide](docs/integration-guide.md)**: the protocol, language codes, how to cut content into segments, rich text, rate limits, errors, writing translations back, security, testing, XLIFF and HTML translation files, and a checklist.
@@ -64,6 +66,9 @@ It enforces the rules the live API enforces (auth header, language codes, the fi
 See [docs/DEVELOPER.md](docs/DEVELOPER.md): repository layout, running the tests, adding a language, releasing. Security problems: [SECURITY.md](SECURITY.md).
 
 <!-- supertext-plugins:start (shared list, keep identical in every Supertext plugin repo) -->
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Supertext plugins for other systems
 
 Supertext offers AI and professional translation plugins for these systems:
