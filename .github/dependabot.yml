@@ -69,6 +69,9 @@ updates:
       # JUnit 6 needs Java 17; the SDK supports Java 11
       - dependency-name: "org.junit*:*"
         update-types: ["version-update:semver-major"]
+      # Kotlin 2.5 refuses to run its compiler on JDKs older than 17 (2.5.20 makes JDK 17 mandatory); CI builds on Java 11
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">=2.5.0"]
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]

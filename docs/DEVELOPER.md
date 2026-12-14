@@ -63,6 +63,7 @@ Dependabot (`.github/dependabot.yml`) checks npm (`sdk/typescript`), Composer (r
 - `@types/node`: the TypeScript SDK supports Node 22, so its types must match Node 22 (major updates stay ignored until Node 22 reaches end of life, April 2027).
 - `phpunit/phpunit` 12: needs PHP 8.3; the PHP SDK supports 8.2 (end of life 31 December 2026; then PHPUnit 12 can be taken).
 - JUnit 6: needs Java 17; the Java and Kotlin SDKs support Java 11.
+- Kotlin 2.5 (`org.jetbrains.kotlin:*` ≥ 2.5.0, a minor update, ignored by version): its compiler refuses to run on a JDK older than 17 ([What's new in Kotlin 2.5.0](https://kotlinlang.org/docs/whatsnew25.html), breaking changes; 2.5.20 makes JDK 17 mandatory), and CI builds and tests the Kotlin SDK on Java 11. Taking it means building on JDK 17 (still `-Xjdk-release=11`) and testing the jar on Java 11 separately, or dropping Java 11.
 
 ## Releasing
 
