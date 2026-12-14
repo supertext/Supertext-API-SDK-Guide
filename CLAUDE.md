@@ -16,7 +16,7 @@ Every change that affects behaviour, the public API, options or the repo structu
 
 ## Supertext account and API key links (always)
 
-Wherever the docs or a README mention the API key, show both links: "No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role)."
+Wherever the docs or a README mention the API key, show both links: "No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role)." For API v2 (platform API) the links are different: account https://platform.supertext.com/en/signup, workspace key https://platform.supertext.com/en/settings/integrations (platform.supertext.com → Settings → Integrations → API keys).
 
 ## Shared Supertext protocol (lessons from the live API, October 2026)
 

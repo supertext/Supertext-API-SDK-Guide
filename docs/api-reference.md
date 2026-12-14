@@ -82,6 +82,8 @@ Not part of the Supertext API and not part of the SDKs: plugins report their ver
 
 The newer API, in the SDKs' `v2` namespace (integration guide → *API v2*). Full description: [`spec/v2/openapi.json`](../spec/v2/openapi.json) (copy of `https://api-platform.supertext.com/v1/openapi.json`, November 2026) and Supertext's [documentation](https://www.supertext.com/en/neo/documentation/api).
 
+Keys: workspace keys (`st_live_…`) from https://platform.supertext.com/en/settings/integrations (platform.supertext.com → Settings → Integrations → API keys); accounts at https://platform.supertext.com/en/signup. The v1 keys from supertext.com → Integrations → API don't work here.
+
 Base URL: `https://api-platform.supertext.com/v1/`. Headers: `Authorization: Bearer <st_live_… key>` on every request, `Accept: application/json, application/problem+json`, `User-Agent` as in v1. No Supertext account yet? Create one at https://www.supertext.com/person/en/account/signin. Generate your API key at https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the Admin role).
 
 | Endpoint | What it does |

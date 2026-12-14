@@ -4,6 +4,7 @@ All SDKs in this repository share one version. Format: one section per release, 
 
 ## Unreleased
 
+- Docs: API v2 workspace keys come from platform.supertext.com → Settings → Integrations → API keys, accounts from platform.supertext.com/en/signup (README, API reference, integration guide, every SDK's README).
 - Docs: the .NET plugins (Kentico, Umbraco, Orchard Core) now use the NuGet package `Supertext.Sdk` instead of a bundled copy (December 2026); *Adding a language* says how they get a new SDK version.
 
 - Docs: the README and the PHP, Python and .NET READMEs link to the packages on Packagist, PyPI and NuGet.

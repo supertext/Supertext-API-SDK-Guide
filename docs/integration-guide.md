@@ -363,6 +363,8 @@ An alternative to the API: the integration exports an item's segments as a file,
 
 Supertext's newer API (documentation: [supertext.com/en/neo/documentation/api](https://www.supertext.com/en/neo/documentation/api), OpenAPI: [`spec/v2/openapi.json`](../spec/v2/openapi.json)) is very similar, at a new address and with more functions: text translation in one request without a document, AI translation of real documents (DOCX, PPTX, XLSX, PDF with OCR, SRT, …), language detection, quotes before anything is charged, human review ("fused" translations), the account behind a key, and webhooks. The SDKs have it as **`v2`** next to `v1` (TypeScript `supertext-sdk/v2`, PHP `Supertext\Sdk\V2`, Python `supertext.v2`, .NET `Supertext.Sdk.V2`, Java and Kotlin `com.supertext.sdk.v2`), so an integration moves when it's ready; both can be used side by side. Everything above about segments, rich text, writing back, security and testing applies unchanged.
 
+**Keys and accounts.** API v2 uses workspace keys (`st_live_…`), not the keys from supertext.com → Integrations → API. No account on Supertext's platform yet? [Create one at platform.supertext.com](https://platform.supertext.com/en/signup). Generate the key at [platform.supertext.com → Settings → Integrations → API keys](https://platform.supertext.com/en/settings/integrations). Integrations that use API v2 link there wherever the key is entered or rejected (and the account link to the platform's sign-up).
+
 **What is different:**
 
 | | API v1 | API v2 |
