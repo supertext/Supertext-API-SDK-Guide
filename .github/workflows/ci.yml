@@ -95,7 +95,8 @@ jobs:
           tools: composer
       - name: curl is not loaded
         run: |
-          if php -m | grep -qi '^curl$'; then echo "curl is still loaded"; exit 1; fi
+          modules="$(php -m)"
+          if grep -qi '^curl$' <<< "$modules"; then echo "curl is still loaded"; exit 1; fi
       - run: composer install --no-interaction --no-progress
       - name: PHPUnit
         run: vendor/bin/phpunit -c sdk/php/phpunit.xml.dist
